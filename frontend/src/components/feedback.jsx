@@ -1,11 +1,27 @@
-// =========================================================
+﻿// =========================================================
 // feedback.jsx
 // Small pieces every page uses to show what is happening:
 //   <Loading />, <Empty />, <ErrorBox />, <Modal>, and the toast
 //   messages (useToast) for "Saved" / error feedback.
 // =========================================================
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { CheckCircle2, AlertTriangle, X, Loader2, Inbox } from 'lucide-react'
+
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ')
+
+function getFocusableElements(container) {
+  if (!container) return []
+  return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
+    (el) => el.offsetParent !== null || el === document.activeElement
+  )
+}
 
 export function Loading({ text = 'Loading…' }) {
   return <div className="state"><Loader2 size={18} className="spin" /> {text}</div>
@@ -34,19 +50,75 @@ export function ErrorBox({ error, onRetry }) {
 
 // A dialog over the page. Closes with the X, the Escape key or a click outside.
 export function Modal({ title, onClose, children, width = 560, footer = null }) {
-  // Escape closes the dialog wherever the keyboard focus is
+  const dialogRef = useRef(null)
+  const openerRef = useRef(null)
+
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose() }
+    openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+
+    const dialog = dialogRef.current
+    const focusables = getFocusableElements(dialog)
+    if (focusables.length > 0) {
+      focusables[0].focus()
+    } else if (dialog && typeof dialog.focus === 'function') {
+      if (!dialog.hasAttribute('tabindex')) dialog.setAttribute('tabindex', '-1')
+      dialog.focus()
+    }
+
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        onClose()
+        return
+      }
+
+      if (e.key === 'Tab') {
+        const items = getFocusableElements(dialogRef.current)
+        if (items.length === 0) {
+          e.preventDefault()
+          dialogRef.current?.focus()
+          return
+        }
+
+        const first = items[0]
+        const last = items[items.length - 1]
+        const active = document.activeElement
+
+        if (e.shiftKey) {
+          if (active === first || !dialogRef.current?.contains(active)) {
+            e.preventDefault()
+            last.focus()
+          }
+        } else if (active === last || !dialogRef.current?.contains(active)) {
+          e.preventDefault()
+          first.focus()
+        }
+      }
+    }
+
     document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      const opener = openerRef.current
+      if (opener && opener.isConnected && typeof opener.focus === 'function') {
+        setTimeout(() => opener.focus(), 0)
+      }
+    }
   }, [onClose])
 
   return (
     <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" style={{ width }} role="dialog" aria-modal="true" aria-label={title}>
+      <div
+        ref={dialogRef}
+        className="modal"
+        style={{ width }}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+      >
         <div className="row between center">
           <h2>{title}</h2>
-          <button className="icon-plain" title="Close" onClick={onClose}><X size={18} /></button>
+          <button type="button" className="icon-plain" title="Close" onClick={onClose}><X size={18} /></button>
         </div>
         <div className="modal-body">{children}</div>
         {footer && <div className="row" style={{ justifyContent: 'flex-end', marginTop: 16 }}>{footer}</div>}
