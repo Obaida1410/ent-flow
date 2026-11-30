@@ -141,7 +141,7 @@ function PrescriptionEditor({ record, visitId, onSaved }) {
           <h1>Prescription</h1>
           <p className="muted">Search the catalog, medicines used before and openFDA, or type any medicine.</p>
 
-          <DrugSearch onPick={addLine} />
+          <DrugSearch onPick={addLine} allergies={allergies} />
 
           {lines.length === 0 && <div className="card inner muted">No medicines added yet.</div>}
           {lines.map((line, index) => (
