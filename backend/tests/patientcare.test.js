@@ -26,6 +26,14 @@ test('follow-up rules: fresh blood, no fluids or 38.5 °C are red; the note can 
   assert.equal(followupService.assess({ pain: 9, bleeding: 'None', fluids: 'Yes', temperature: 36.8, note: 'all fine' }).level, 'Amber')
 })
 
+test('Arabic warning word "دم" only counts as a whole word (#38)', () => {
+  const level = (note) => followupService.assess({ pain: 2, bleeding: 'None', fluids: 'Yes', temperature: 36.8, note }).level
+  assert.equal(level('عدم القدرة على النوم'), 'Green')
+  assert.equal(level('وجع خفيف في القدم'), 'Green')
+  assert.equal(level('في دم في اللعاب'), 'Amber')
+  assert.equal(level('نزل الدم من الأنف'), 'Amber')
+})
+
 test('patient accounts only reach their own records', async () => {
   const other = await api.call('POST', '/patients', { token: reception, body: { fullName: 'Someone Else' } })
   const register = await api.call('POST', '/auth/register-patient', { body: { fullName: 'Self Registered', phone: '+20 10 5555 1234', password: 'Patient-pass-1', consent: true } })
