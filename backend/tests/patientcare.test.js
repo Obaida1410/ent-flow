@@ -58,3 +58,11 @@ test('help chatbot answers instantly from the help articles and refuses medical 
   const medical = await api.call('POST', '/help/chat', { token: doctor, body: { question: 'What medicine should i take for ear pain?' } })
   assert.match(medical.body.answer, /contact the clinic/)
 })
+
+test('help chatbot understands Arabic questions (#23)', async () => {
+  const rx = await api.call('POST', '/help/chat', { token: doctor, body: { question: 'كيف أكتب وصفة؟' } })
+  assert.equal(rx.status, 200)
+  assert.match(rx.body.answer, /Prescriptions/)
+  const alerts = await api.call('POST', '/help/chat', { token: doctor, body: { question: 'أين التنبيهات؟' } })
+  assert.match(alerts.body.answer, /Alerts/)
+})
