@@ -28,6 +28,35 @@ export default function PatientForm({ patient = null, onClose, onSaved }) {
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }))
   const input = (key, props = {}) => <input className="field" value={form[key] ?? ''} onChange={(e) => set(key)(e.target.value)} {...props} />
 
+  // Consistency check (issue #13): warn when the weight does not fit the age.
+  // It is only a warning: the form can still be saved.
+  function ageInYears(dateOfBirth) {
+    if (!dateOfBirth) return null
+    const birth = new Date(dateOfBirth)
+    if (Number.isNaN(birth.getTime())) return null
+    const today = new Date()
+    let age = today.getFullYear() - birth.getFullYear()
+    const birthdayNotYet = today.getMonth() < birth.getMonth() ||
+      (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())
+    if (birthdayNotYet) age -= 1
+    return age
+  }
+
+  function weightWarning() {
+    const age = ageInYears(form.dateOfBirth)
+    const weight = form.weightKg === '' ? NaN : Number(form.weightKg)
+    if (age === null || age < 0 || Number.isNaN(weight)) return ''
+    if (age >= 16) {
+      if (weight < 30 || weight > 250) return `Please check: ${weight} kg is unusual for an adult of ${age} years.`
+    } else {
+      const maxChild = 20 + 8 * age
+      if (weight > maxChild) return `Please check: ${weight} kg is unusual for a child of ${age} years (usually at most ${maxChild} kg).`
+    }
+    return ''
+  }
+
+  const warning = weightWarning()
+
   async function save(e) {
     e.preventDefault()
     setSaving(true)
@@ -64,6 +93,11 @@ export default function PatientForm({ patient = null, onClose, onSaved }) {
           <Field label="Blood group"><Combo field="bloodGroup" value={form.bloodGroup} onChange={set('bloodGroup')} allowCustom={false} /></Field>
           <Field label="Weight (kg)">{input('weightKg', { type: 'number', min: 0.5, max: 400, step: 0.1 })}</Field>
         </div>
+        {warning && (
+          <div role="status" style={{ background: '#fff8db', border: '1px solid #f0c36d', color: '#7a5b00', borderRadius: 8, padding: '8px 12px' }}>
+            ⚠ {warning}
+          </div>
+        )}
 
         <label className="row center" style={{ marginTop: 4 }}>
           <input type="checkbox" checked={form.isChild} onChange={(e) => set('isChild')(e.target.checked)} />
