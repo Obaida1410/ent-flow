@@ -17,7 +17,9 @@ const v = require('../utils/validate')
 const { badRequest, notFound } = require('../utils/errors')
 
 const LEVEL_ORDER = { Green: 0, Amber: 1, Red: 2 }
-const WARNING_WORDS = /blood|bleed|نزيف|دم|can'?t breathe|breathing|ضيق تنفس|faint|إغماء|vomit.*blood|high fever|stiff neck|swelling.*eye|double vision/i
+// "دم" (blood) must be a whole word, optionally with ال / ب / و in front, so that
+// normal words that contain it, such as "عدم" or "قدم", do not raise an alert (#38)
+const WARNING_WORDS = /blood|bleed|نزيف|(?<!\p{L})(?:و?ب?ال|ب|و)?دم(?!\p{L})|can'?t breathe|breathing|ضيق تنفس|faint|إغماء|vomit.*blood|high fever|stiff neck|swelling.*eye|double vision/iu
 
 const BLEEDING = ['None', 'Streaks', 'Fresh blood']
 const FLUIDS = ['Yes', 'With difficulty', 'Cannot']
