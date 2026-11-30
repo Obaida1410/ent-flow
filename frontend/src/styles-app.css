@@ -1,0 +1,139 @@
+/* =========================================================
+   styles-app.css
+   Styles added for the connected version: loading/empty/error
+   states, dialogs, dropdowns with search, the medical sheet,
+   notifications, the help chatbot, admin tables and printing.
+   Colors come from the variables in styles.css.
+   ========================================================= */
+.center-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+.state { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 10px; background: #f6f9fd; color: var(--muted); font-size: 13px; }
+.state.empty { flex-direction: column; text-align: center; padding: 26px; }
+.state.error { background: var(--red-soft); color: #a3242a; }
+.state.ok { background: var(--green-soft); color: #11632f; }
+.spin { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.modal-back { position: fixed; inset: 0; background: rgba(15, 30, 60, 0.38); backdrop-filter: blur(2px); z-index: 200; display: flex; align-items: flex-start; justify-content: center; padding: 6vh 16px; overflow: auto; }
+.modal { background: #fff; border-radius: 16px; padding: 22px 24px; box-shadow: 0 24px 60px rgba(15, 30, 60, 0.25); max-width: 100%; animation: pop 0.18s ease-out; }
+.modal-body { margin-top: 14px; }
+@keyframes pop { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.mini-toasts { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 300; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.mini-toast { display: flex; gap: 8px; align-items: center; padding: 10px 16px; border-radius: 10px; color: #fff; font-size: 13px; box-shadow: var(--shadow-md); animation: pop 0.2s ease-out; }
+.mini-toast.success { background: #128a3f; }
+.mini-toast.error { background: var(--red); }
+
+/* ---------- Dropdown with search ---------- */
+.combo { position: relative; width: 100%; }
+.combo > .field { padding-right: 52px; }
+[dir="rtl"] .combo > .field { padding-right: 12px; padding-left: 52px; }
+.combo-arrow { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; pointer-events: none; }
+.combo-clear { position: absolute; right: 32px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: #94a3b8; display: flex; padding: 2px; }
+[dir="rtl"] .combo-arrow { right: auto; left: 12px; }
+[dir="rtl"] .combo-clear { right: auto; left: 32px; }
+.combo-list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 60; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow-md); max-height: 260px; overflow: auto; padding: 4px; }
+.combo-option { display: flex; align-items: center; gap: 8px; width: 100%; text-align: start; border: 0; background: none; padding: 8px 10px; border-radius: 7px; font-size: 13px; }
+.combo-option:hover, .combo-option.active { background: var(--blue-soft); color: var(--blue-dark); }
+.combo-option.custom { color: var(--blue); font-weight: 600; border-bottom: 1px dashed var(--line); border-radius: 7px 7px 0 0; }
+.combo-empty { padding: 10px; color: var(--muted); font-size: 12.5px; }
+.combo.multi .tag-input { min-height: 41px; cursor: text; border-radius: 10px; }
+.combo.disabled .tag-input { background: #f6f9fd; }
+.patient-option { align-items: flex-start; }
+
+.longtext-box { position: relative; }
+.longtext-box textarea { padding-right: 70px; }
+.longtext-tools { position: absolute; right: 8px; top: 8px; display: flex; gap: 4px; }
+[dir="rtl"] .longtext-tools { right: auto; left: 8px; }
+.mic { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: #fff; color: var(--blue); display: flex; align-items: center; justify-content: center; }
+.mic.on { background: var(--red); color: #fff; border-color: var(--red); animation: pin-pulse 1.2s ease-in-out infinite; }
+.lang-mini { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: #fff; font-size: 11px; font-weight: 700; color: #475569; }
+.phrases { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.phrase { border: 1px dashed #c9dbf5; background: #fbfdff; color: #475569; border-radius: 999px; padding: 3px 10px; font-size: 11.5px; }
+.phrase:hover { border-style: solid; border-color: var(--blue); color: var(--blue); }
+
+.form-field { min-width: 0; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 14px; }
+.form-grid .wide { grid-column: 1 / -1; }
+.field.readonly { background: #f6f9fd; color: #475569; }
+
+/* ---------- The medical sheet ---------- */
+.sheet-section { padding: 16px 18px; }
+.sheet-title { font-size: 15px; color: var(--blue-dark); text-decoration: underline; text-decoration-color: #c9dbf5; text-underline-offset: 5px; }
+.sheet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px 16px; margin-top: 12px; }
+.sheet-grid .wide { grid-column: 1 / -1; }
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sides > div { display: flex; align-items: center; gap: 6px; }
+.side-tag { font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 6px; flex: none; }
+.side-tag.rt { background: #fde7ea; color: #b42335; }
+.side-tag.lt { background: #e3ebff; color: #2f57c7; }
+.sheet-figure { display: flex; align-items: center; gap: 6px; }
+.sheet-figure img { height: 34px; width: auto; opacity: 0.8; }
+.sheet-nav { position: sticky; top: 70px; display: flex; flex-direction: column; gap: 2px; }
+.sheet-nav button { text-align: start; border: 0; background: none; padding: 6px 10px; border-radius: 8px; font-size: 12.5px; color: #475569; }
+.sheet-nav button:hover { background: var(--blue-soft); color: var(--blue); }
+
+/* ---------- Top bar menus ---------- */
+.menu-anchor { position: relative; }
+.topbar-user { background: none; border-top: 0; border-right: 0; border-bottom: 0; cursor: pointer; }
+.dropdown { position: absolute; right: 0; top: calc(100% + 8px); background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-md); padding: 8px; z-index: 80; }
+[dir="rtl"] .dropdown { right: auto; left: 0; }
+.notif-panel { width: 360px; padding: 12px; }
+.notif { display: flex; flex-direction: column; gap: 2px; text-align: start; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 9px 11px; font-size: 12.5px; }
+.notif.unread { border-color: #b9d0f0; background: var(--blue-soft); }
+.notif.red.unread { background: var(--red); border-color: var(--red); color: #fff; }
+.notif.red.unread .small { color: #ffe1e2; }
+
+/* ---------- Help chatbot ---------- */
+.help-fab { position: fixed; right: 22px; bottom: 22px; width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--grad); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 24px rgba(47, 116, 214, 0.35); z-index: 90; }
+[dir="rtl"] .help-fab, [dir="rtl"] .help-panel { right: auto; left: 22px; }
+.help-panel { position: fixed; right: 22px; bottom: 22px; width: 360px; height: 480px; background: #fff; border-radius: 16px; box-shadow: 0 24px 60px rgba(15, 30, 60, 0.25); z-index: 90; display: flex; flex-direction: column; overflow: hidden; animation: pop 0.18s ease-out; }
+.help-head { background: var(--grad); color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
+.help-body { flex: 1; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: #f8fbff; }
+.bubble { max-width: 85%; padding: 9px 12px; border-radius: 12px; font-size: 12.5px; line-height: 1.45; }
+.bubble p + p { margin-top: 6px; }
+.bubble.assistant { background: #fff; border: 1px solid var(--line); align-self: flex-start; }
+.bubble.user { background: var(--blue); color: #fff; align-self: flex-end; }
+.bubble.error { background: var(--red-soft); }
+.bubble .small { display: block; margin-top: 4px; font-size: 10.5px; }
+.help-input { display: flex; gap: 6px; padding: 10px; border-top: 1px solid var(--line); }
+.help-input input { flex: 1; border: 1px solid #d6dfea; border-radius: 8px; padding: 8px 10px; outline: none; }
+
+/* ---------- Data tables (admin) ---------- */
+.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.data-table th { text-align: start; color: var(--muted); font-weight: 500; font-size: 11.5px; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.data-table td { padding: 9px 10px; border-bottom: 1px solid #eef2f8; vertical-align: top; }
+.data-table tr:hover td { background: #f8fbff; }
+.data-table tr.clickable { cursor: pointer; }
+.pager { display: flex; align-items: center; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+.filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: #f6f9fd; border-radius: 8px; padding: 10px; white-space: pre-wrap; word-break: break-word; }
+
+/* ---------- Summaries ---------- */
+.summary-text h4 { margin: 10px 0 4px; font-size: 13px; color: var(--blue-dark); }
+.summary-text p, .summary-text li { font-size: 13px; line-height: 1.5; }
+.summary-text ul { padding-inline-start: 18px; }
+.ai-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #f1ecff; color: #5b3cc4; }
+.recording-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); animation: pin-pulse 1s infinite; display: inline-block; }
+
+/* ---------- Printing (prescription, referral letter) ---------- */
+@media print {
+  .sidebar, .topbar, .help-fab, .help-panel, .no-print, .toast-stack, .mini-toasts { display: none !important; }
+  body { background: #fff; }
+  .main { padding: 0; }
+  .print-sheet { border: 0 !important; box-shadow: none !important; }
+}
+
+/* ---------- Smaller screens ---------- */
+@media (max-width: 1100px) {
+  .main .row { flex-wrap: wrap; }
+  .grid-4 { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 760px) {
+  .sidebar { display: none; }
+  .grid-3, .grid-2, .patient-grid { grid-template-columns: 1fr; }
+  .login-page { flex-direction: column; }
+  .login-hero { width: auto; min-height: 200px; }
+  .main { padding: 16px; }
+  .notif-panel, .help-panel { width: calc(100vw - 32px); }
+  .main .col[style] { width: auto !important; }
+}
