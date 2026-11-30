@@ -12,7 +12,7 @@ import { api } from '../services/api.js'
 
 const QUICK = {
   ltr: ['Where are the alerts?', 'How do I book an appointment?', 'How does the treatment plan work?', 'Hearing simulator', 'ENT conferences'],
-  rtl: ['كيف أحجز موعد؟', 'المتابعة اليومية', 'تغيير كلمة السر'],
+  rtl: ['كيف أحجز موعد؟', 'المتابعة اليومية', 'تغيير كلمة السر', 'وضع الأطفال', 'قبل العملية', 'تغيير اللغة'],
 }
 
 export default function HelpChat({ dir = 'ltr' }) {
