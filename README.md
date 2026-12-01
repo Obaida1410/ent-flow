@@ -1,8 +1,8 @@
 # ENT Flow
 
-![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/Obaida1410/ent-flow/actions/workflows/ci.yml/badge.svg)
 
-> Replace `OWNER/REPO` above with your GitHub repository to show the live CI status.
+
 
 A clinic management system for an ear, nose and throat (ENT) clinic.
 
