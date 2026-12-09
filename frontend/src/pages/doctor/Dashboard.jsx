@@ -14,13 +14,6 @@ import { useClinic } from '../../context/ClinicContext.jsx'
 import { api } from '../../services/api.js'
 import useLoad from '../../hooks/useLoad.js'
 
-function greeting() {
-  const hour = new Date().getHours()
-  if (hour < 12) return 'Good morning'
-  if (hour < 17) return 'Good afternoon'
-  return 'Good evening'
-}
-
 export default function Dashboard({ onNavigate }) {
   const { data, loading, error, reload } = useLoad(() => api.get('/dashboard/doctor'), [])
 
@@ -33,12 +26,7 @@ export default function Dashboard({ onNavigate }) {
     <div className="dash">
       {/* Main column */}
       <div className="col" style={{ gap: 18 }}>
-        <div>
-          <h1>{greeting()}, {data.doctorName}</h1>
-          <p className="muted">
-            {counts.booked} patients booked today, {counts.urgent} urgent. {followups.red} red follow-up alert{followups.red === 1 ? '' : 's'}. Press <b>Alerts</b> in the top bar when you want the details.
-          </p>
-        </div>
+        <h1>{data.doctorName}</h1>
 
         <Card>
           <h2>Patients today</h2>
