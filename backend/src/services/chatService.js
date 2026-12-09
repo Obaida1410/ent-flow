@@ -123,7 +123,7 @@ ${relevantHelp(user.role).map((h) => '- ' + h.text).join('\n')}
       timeoutMs: positive(process.env.HELP_AI_TIMEOUT_MS, 8000),
       retries: 0,
     })
-    const answer = { answer: result.text, source: `AI: ${result.model}` }
+    const answer = { answer: result.text, source: 'AI' }
     if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value)
     cache.set(cacheKey, answer)
     return answer

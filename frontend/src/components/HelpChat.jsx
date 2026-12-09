@@ -70,7 +70,7 @@ export default function HelpChat({ dir = 'ltr' }) {
           <div key={i} className={'bubble ' + m.role + (m.error ? ' error' : '')}>
             {/* The AI may use **bold** markers; show plain text */}
             {m.text.split('\n').filter(Boolean).map((line, j) => <p key={j}>{line.replace(/\*\*/g, '')}</p>)}
-            {m.source && <span className="small">{m.source}</span>}
+            {m.source && <span className="small">{m.source.startsWith('AI') ? 'AI' : m.source}</span>}
           </div>
         ))}
         {busy && <div className="bubble assistant"><span className="typing"><i /><i /><i /></span></div>}
