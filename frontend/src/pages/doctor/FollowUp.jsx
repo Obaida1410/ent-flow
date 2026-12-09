@@ -3,6 +3,7 @@
 // Patients in follow-up programs, most urgent first. Click a patient
 // to see why the alert was raised, the latest answers and the history.
 // The level is decided by the backend rules (followupService.js).
+// v2.6: the assistant starts programs; the doctor acknowledges alerts.
 // =========================================================
 import { useEffect, useState } from 'react'
 import { Phone, Plus } from 'lucide-react'
@@ -11,7 +12,6 @@ import { Loading, ErrorBox, Empty, Modal, useToast } from '../../components/feed
 import { Combo, Field } from '../../components/fields.jsx'
 import { formatDateTime } from '../../components/clinical.jsx'
 import PatientPicker from '../../components/PatientPicker.jsx'
-import AppointmentForm from '../../components/AppointmentForm.jsx'
 import { api } from '../../services/api.js'
 import useLoad from '../../hooks/useLoad.js'
 
@@ -31,7 +31,7 @@ export default function FollowUp({ user }) {
       <div className="col" style={{ width: 400 }}>
         <div className="row between center">
           <h1>Follow-up</h1>
-          {user.role === 'doctor' && <button className="btn small" onClick={() => setCreating(true)}><Plus size={13} /> New program</button>}
+          {user.role === 'nurse' && <button className="btn small" onClick={() => setCreating(true)}><Plus size={13} /> New program</button>}
         </div>
         <p className="muted">{list.filter((f) => f.level !== 'Green').length} patients need attention. Sorted by risk.</p>
         {list.length === 0 && <Empty text="No active follow-up programs" />}
@@ -52,7 +52,7 @@ export default function FollowUp({ user }) {
       </div>
 
       <div className="col grow">
-        {selected && <Detail key={selected.id} followup={selected} onChanged={reload} />}
+        {selected && <Detail key={selected.id} followup={selected} canAcknowledge={user.role === 'doctor'} onChanged={reload} />}
       </div>
 
       {creating && <NewProgram onClose={() => setCreating(false)} onSaved={() => { setCreating(false); reload() }} />}
@@ -60,10 +60,9 @@ export default function FollowUp({ user }) {
   )
 }
 
-function Detail({ followup, onChanged }) {
+function Detail({ followup, canAcknowledge, onChanged }) {
   const toast = useToast()
   const [patient, setPatient] = useState(null)
-  const [booking, setBooking] = useState(false)
   const history = useLoad(() => api.get(`/followups/${followup.id}/checkins`), [followup.id])
 
   useEffect(() => {
@@ -97,11 +96,12 @@ function Detail({ followup, onChanged }) {
           {followup.acknowledgedAt && <div className="small">Acknowledged by {followup.acknowledgedBy}, {formatDateTime(followup.acknowledgedAt)}</div>}
         </div>
         <div className="row mt" style={{ flexWrap: 'wrap' }}>
-          <button className="btn white" onClick={acknowledge} disabled={Boolean(followup.acknowledgedAt)}>
-            {followup.acknowledgedAt ? 'Acknowledged' : 'Acknowledge'}
-          </button>
+          {canAcknowledge && (
+            <button className="btn white" onClick={acknowledge} disabled={Boolean(followup.acknowledgedAt)}>
+              {followup.acknowledgedAt ? 'Acknowledged' : 'Acknowledge'}
+            </button>
+          )}
           {phone ? <a className="btn white" href={`tel:${phone.replace(/\s/g, '')}`}><Phone size={13} /> Call {phone}</a> : <button className="btn white" disabled><Phone size={13} /> No phone</button>}
-          <button className="btn white" onClick={() => setBooking(true)}>Book urgent visit</button>
         </div>
       </Card>
 
@@ -118,8 +118,8 @@ function Detail({ followup, onChanged }) {
           {last && <span className="small">{formatDateTime(last.createdAt)}</span>}
         </div>
         {last ? (
-          <div className="grid-4 mt">
-            {[['Pain', last.pain !== null ? `${last.pain} of 10` : '—'], ['Bleeding', last.bleeding], ['Fluids', last.fluids], ['Temperature', last.temperature !== null ? `${last.temperature} °C` : '—']].map(([q, a]) => (
+          <div className="grid-3 mt">
+            {[['Bleeding', last.bleeding], ['Fluids', last.fluids], ['Temperature', last.temperature !== null ? `${last.temperature} °C` : '—']].map(([q, a]) => (
               <div key={q} className="card inner">
                 <div className="small">{q}</div>
                 <b>{a}</b>
@@ -135,13 +135,12 @@ function Detail({ followup, onChanged }) {
         {history.data && history.data.length === 0 && <p className="muted mt">No check-ins.</p>}
         {history.data && history.data.length > 0 && (
           <div className="table-scroll mt"><table className="table">
-            <thead><tr><th>Date</th><th>Level</th><th>Pain</th><th>Bleeding</th><th>Fluids</th><th>Temp.</th><th>Note</th></tr></thead>
+            <thead><tr><th>Date</th><th>Level</th><th>Bleeding</th><th>Fluids</th><th>Temp.</th><th>Note</th></tr></thead>
             <tbody>
               {history.data.map((c) => (
                 <tr key={c.id}>
                   <td>{formatDateTime(c.created_at)}</td>
                   <td><Tag color={statusColor(c.level)}>{c.level}</Tag></td>
-                  <td>{c.pain ?? '—'}</td>
                   <td>{c.bleeding}</td>
                   <td>{c.fluids}</td>
                   <td>{c.temperature ?? '—'}</td>
@@ -153,13 +152,6 @@ function Detail({ followup, onChanged }) {
         )}
       </Card>
 
-      {booking && (
-        <AppointmentForm
-          initial={{ patientId: followup.patientId, patientName: followup.patientName, flag: 'Urgent', visitType: 'Urgent', reason: followup.program }}
-          onClose={() => setBooking(false)}
-          onSaved={() => setBooking(false)}
-        />
-      )}
     </>
   )
 }
