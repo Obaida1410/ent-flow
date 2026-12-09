@@ -12,8 +12,6 @@ import { Combo, Field } from '../../components/fields.jsx'
 import { Loading, ErrorBox, Empty, Modal, useToast } from '../../components/feedback.jsx'
 import { NeedPatient, PatientCard, SummaryText, formatDate } from '../../components/clinical.jsx'
 import SheetForm from '../../components/SheetForm.jsx'
-import PatientForm from '../../components/PatientForm.jsx'
-import AppointmentForm from '../../components/AppointmentForm.jsx'
 import { DrugSearch } from '../../components/consultation/DrugSearch.jsx'
 import { api, fileObjectUrl, openProtectedFile } from '../../services/api.js'
 import { useClinic } from '../../context/ClinicContext.jsx'
@@ -67,10 +65,6 @@ export default function PatientRecord({ user, onNavigate }) {
       {/* Left column: who the patient is */}
       <div className="col" style={{ width: 280, flex: 'none' }}>
         <PatientCard patient={patient} />
-        <div className="row" style={{ gap: 6 }}>
-          <button className="btn small outline grow" onClick={() => setModal('patient')}><Pencil size={13} /> Edit</button>
-          <button className="btn small outline grow" onClick={() => setModal('appointment')}><CalendarPlus size={13} /> Book</button>
-        </div>
         <Card>
           <h3 style={{ marginBottom: 8 }}>Previous diagnoses</h3>
           {diagnoses.length === 0 && <p className="small">None recorded yet.</p>}
@@ -138,7 +132,7 @@ export default function PatientRecord({ user, onNavigate }) {
                   <td style={{ width: 30 }}>{isDoctor && <button className="icon-plain" style={{ color: '#fff' }} title="Remove" onClick={() => removeAllergy(a.id)}><X size={14} /></button>}</td>
                 </tr>
               ))}
-              {HISTORY_ROWS.map(([label, key]) => {
+              {HISTORY_ROWS.filter(([, key]) => !(key === 'smokingIndex' && (patient.isChild || history.data[key] === undefined))).map(([label, key]) => {
                 const value = history.data[key]
                 const text = Array.isArray(value) ? value.join(', ') : value
                 const answer = text === undefined || text === null || text === '' ? 'Unknown' : (/^none$/i.test(text) ? 'No' : 'Yes')
@@ -201,8 +195,6 @@ export default function PatientRecord({ user, onNavigate }) {
         </Card>
       </div>
 
-      {modal === 'patient' && <PatientForm patient={patient} onClose={() => setModal(null)} onSaved={() => { setModal(null); reload() }} />}
-      {modal === 'appointment' && <AppointmentForm initial={{ patientId, patientName: patient.fullName }} onClose={() => setModal(null)} onSaved={() => setModal(null)} />}
       {modal === 'history' && <HistoryModal patientId={patientId} initial={history.data} onClose={() => setModal(null)} onSaved={() => { setModal(null); reload() }} />}
       {modal === 'allergy' && <AllergyModal patientId={patientId} onClose={() => setModal(null)} onSaved={() => { setModal(null); reload() }} />}
       {modal === 'medication' && <MedicationModal patientId={patientId} onClose={() => setModal(null)} onSaved={() => { setModal(null); reload() }} />}
@@ -259,7 +251,7 @@ function HistorySummary({ patientId, summaries, canApprove, onChanged }) {
       <div className="row between center">
         <h3>History summary</h3>
         <div className="row center" style={{ gap: 6 }}>
-          {latest && <span className="ai-badge"><Sparkles size={11} /> {latest.source}</span>}
+          {latest && <span className="ai-badge"><Sparkles size={11} /> {latest.source && latest.source.startsWith('AI') ? 'AI summary' : latest.source}</span>}
           {latest && <Tag color={latest.status === 'Approved' ? 'green' : 'soft-amber'}>{latest.status}</Tag>}
         </div>
       </div>
