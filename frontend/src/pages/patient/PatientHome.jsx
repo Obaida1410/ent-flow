@@ -12,16 +12,21 @@ import { SummaryText } from '../../components/clinical.jsx'
 import { api, openProtectedFile } from '../../services/api.js'
 import { EarBuddy, NoseBuddy, ThroatBuddy, Star, Cloud } from '../../components/kids/KidsArt.jsx'
 import useLoad from '../../hooks/useLoad.js'
+import { Select } from '../../components/fields.jsx'
+import RxQr from '../../components/RxQr.jsx'
 
 const TEXT = {
   en: {
     hello: 'Hello', sub: 'Here is what matters for your care today.', next: 'Next appointment', noNext: 'No upcoming appointment', with: 'with',
     today: 'Today', noMeds: 'No current medicines recorded.', checkin: 'Daily check-in', checkinSub: (f) => `${f.program}, day ${f.day} of ${f.daysTotal}`, start: 'Start now',
     reports: 'My reports', prescriptions: 'Prescriptions', summaries: 'Visit summaries', documents: 'Documents', none: 'Nothing yet.',
-    urgent: 'Urgent: I suddenly lost hearing', urgentSub: 'Sudden hearing loss needs care within 72 hours. The clinic is alerted right away.', emergency: 'Emergency? Call 123',
-    urgentConfirm: 'Send an urgent alert to the clinic now? Reception will call you to book the first available slot.', send: 'Send alert', cancel: 'Cancel', alerted: 'The clinic has been alerted. Keep your phone near you.',
+    urgent: 'Urgent request', urgentSub: 'Tell the clinic what is wrong. Reception is alerted right away and calls you back.', emergency: 'Emergency? Call 123',
+    urgentConfirm: 'Choose what is happening, or write it in your own words. Reception will call you to book the first available slot.', send: 'Send alert',
+    urgentPick: 'What is happening?', urgentOther: 'Something else (write it below)', urgentWrite: 'Describe the problem', urgentNeed: 'Choose a reason or write it',
+    urgentReasons: ['Sudden hearing loss', 'Heavy nosebleed', 'Bleeding after surgery', 'Severe ear pain', 'High fever after surgery', 'Difficulty breathing or swallowing', 'Swelling of the face or neck'],
+    book: 'Book an appointment', bookSub: 'Pick a free day and time yourself.', cancel: 'Cancel', alerted: 'The clinic has been alerted. Keep your phone near you.',
     taken: 'Taken', tap: 'Mark as taken', takenNote: 'Ticks are saved on this device only.', allergies: 'Allergies', noAllergies: 'No known allergies',
-    print: 'Print', close: 'Close', prescription: 'Prescription', issued: 'Issued', advice: 'Advice', intake: 'Before your visit', intakeSub: 'Answer the history questions before you come.',
+    print: 'Print', close: 'Close', prescription: 'Prescription', sendTo: 'Send to a partner pharmacy', send2: 'Send', sentOk: 'Sent. The pharmacy will prepare it.', noPartners: 'Show the QR code at any pharmacy.', scan: 'Pharmacy: scan to check and dispense', code: 'Code', dispensed: 'Dispensed', sent: 'Sent to', pickPharmacy: 'Choose a pharmacy', issued: 'Issued', advice: 'Advice', intake: 'Before your visit', intakeSub: 'Answer the history questions before you come.',
     hearing: 'Latest hearing test',
     kidsHello: (n) => `Hi ${n}! 👋`, kidsSub: 'Echo, Sniff and Gulp are here to help you feel better.', kidsStars: 'Medicine stars today', kidsTip: 'Tip: tap a medicine after you take it to win a star!',
     buddies: [['Echo', 'Looks after your ears'], ['Sniff', 'Looks after your nose'], ['Gulp', 'Looks after your throat']],
@@ -31,10 +36,13 @@ const TEXT = {
     hello: 'مرحباً', sub: 'هذا ما يهم لرعايتك اليوم.', next: 'موعدك القادم', noNext: 'لا يوجد موعد قادم', with: 'مع',
     today: 'مهام اليوم', noMeds: 'لا توجد أدوية حالية مسجلة.', checkin: 'المتابعة اليومية', checkinSub: (f) => `${f.program}، اليوم ${f.day} من ${f.daysTotal}`, start: 'ابدأ الآن',
     reports: 'تقاريري', prescriptions: 'الوصفات', summaries: 'ملخصات الزيارات', documents: 'المستندات', none: 'لا يوجد شيء بعد.',
-    urgent: 'عاجل: فقدت السمع فجأة', urgentSub: 'فقدان السمع المفاجئ يحتاج رعاية خلال 72 ساعة. يتم تنبيه العيادة فوراً.', emergency: 'طوارئ؟ اتصل 123',
-    urgentConfirm: 'إرسال تنبيه عاجل للعيادة الآن؟ سيتصل بك الاستقبال لحجز أقرب موعد.', send: 'إرسال التنبيه', cancel: 'إلغاء', alerted: 'تم تنبيه العيادة. أبقِ هاتفك بجانبك.',
+    urgent: 'طلب عاجل', urgentSub: 'أخبر العيادة بالمشكلة. يتم تنبيه الاستقبال فوراً وسيتصلون بك.', emergency: 'طوارئ؟ اتصل 123',
+    urgentConfirm: 'اختر ما يحدث أو اكتبه بكلماتك. سيتصل بك الاستقبال لحجز أقرب موعد.', send: 'إرسال التنبيه',
+    urgentPick: 'ماذا يحدث؟', urgentOther: 'شيء آخر (اكتبه بالأسفل)', urgentWrite: 'صف المشكلة', urgentNeed: 'اختر سبباً أو اكتبه',
+    urgentReasons: ['فقدان مفاجئ للسمع', 'نزيف شديد من الأنف', 'نزيف بعد العملية', 'ألم شديد في الأذن', 'حرارة عالية بعد العملية', 'صعوبة في التنفس أو البلع', 'تورم في الوجه أو الرقبة'],
+    book: 'احجز موعداً', bookSub: 'اختر اليوم والوقت المتاح بنفسك.', cancel: 'إلغاء', alerted: 'تم تنبيه العيادة. أبقِ هاتفك بجانبك.',
     taken: 'تم', tap: 'تم أخذها', takenNote: 'العلامات محفوظة على هذا الجهاز فقط.', allergies: 'الحساسية', noAllergies: 'لا توجد حساسية معروفة',
-    print: 'طباعة', close: 'إغلاق', prescription: 'وصفة طبية', issued: 'تاريخ الإصدار', advice: 'نصائح', intake: 'قبل زيارتك', intakeSub: 'أجب على أسئلة التاريخ المرضي قبل حضورك.',
+    print: 'طباعة', close: 'إغلاق', prescription: 'وصفة طبية', sendTo: 'إرسال إلى صيدلية شريكة', send2: 'إرسال', sentOk: 'تم الإرسال. ستجهزها الصيدلية.', noPartners: 'اعرض رمز QR في أي صيدلية.', scan: 'الصيدلية: امسح الرمز للتحقق والصرف', code: 'الرمز', dispensed: 'تم الصرف', sent: 'أُرسلت إلى', pickPharmacy: 'اختر صيدلية', issued: 'تاريخ الإصدار', advice: 'نصائح', intake: 'قبل زيارتك', intakeSub: 'أجب على أسئلة التاريخ المرضي قبل حضورك.',
     hearing: 'آخر اختبار سمع',
     kidsHello: (n) => `أهلاً ${n}! 👋`, kidsSub: 'إيكو وسنيف وجلب هنا ليساعدوك على التحسن.', kidsStars: 'نجوم الدواء اليوم', kidsTip: 'اضغط على الدواء بعد أن تأخذه لتربح نجمة!',
     buddies: [['إيكو', 'يعتني بأذنيك'], ['سنيف', 'يعتني بأنفك'], ['جلب', 'يعتني بحلقك']],
@@ -65,6 +73,8 @@ export default function PatientHome({ lang, current, onNavigate, kids = false })
   const { patient, allergies, medications, appointments, prescriptions, followups, summaries, documents, audiograms } = current
   const [taken, toggleTaken] = useTakenToday(patient.id)
   const [confirmUrgent, setConfirmUrgent] = useState(false)
+  const [urgentReason, setUrgentReason] = useState('')
+  const [urgentText, setUrgentText] = useState('')
   const [alerted, setAlerted] = useState(false)
   const [openRx, setOpenRx] = useState(null)
 
@@ -74,8 +84,10 @@ export default function PatientHome({ lang, current, onNavigate, kids = false })
   const activeFollowup = followups[0]
 
   async function sendUrgent() {
+    const text = urgentReason === t.urgentOther || !urgentReason ? urgentText.trim() : (urgentText.trim() ? `${urgentReason}: ${urgentText.trim()}` : urgentReason)
+    if (!text) return toast.error(t.urgentNeed)
     try {
-      await api.post(`/me/patients/${patient.id}/urgent`, { text: 'Sudden hearing loss reported from the patient app' })
+      await api.post(`/me/patients/${patient.id}/urgent`, { text })
       setAlerted(true)
       setConfirmUrgent(false)
     } catch (err) {
@@ -90,9 +102,7 @@ export default function PatientHome({ lang, current, onNavigate, kids = false })
         {!kids && <h1>{t.hello}, {patient.fullName.split(' ')[0]}</h1>}
         {!kids && <p className="muted" style={{ marginTop: 4 }}>{t.sub}</p>}
         <div className={'row wrap' + (kids ? '' : ' mt')} style={{ gap: 6 }}>
-          {allergies.length === 0
-            ? <span className="tag green">{t.noAllergies}</span>
-            : allergies.map((a) => <span key={a.id} className="tag red"><AlertTriangle size={12} /> {t.allergies}: {a.substance}</span>)}
+          {allergies.map((a) => <span key={a.id} className="tag red"><AlertTriangle size={12} /> {t.allergies}: {a.substance}</span>)}
         </div>
       </div>
 
@@ -107,6 +117,7 @@ export default function PatientHome({ lang, current, onNavigate, kids = false })
               <div className="small">{next.visitType || next.reason}{next.doctorName ? `, ${t.with} ${next.doctorName}` : ''}</div>
             </>
           ) : <div style={{ fontSize: 20, fontWeight: 600, margin: '14px 0 4px' }}>{t.noNext}</div>}
+          <button className="btn white mt" onClick={() => onNavigate('book')}><CalendarDays size={14} /> {t.book}</button>
         </div>
 
         {/* The urgent button is a full red card so it cannot be missed */}
@@ -196,6 +207,10 @@ export default function PatientHome({ lang, current, onNavigate, kids = false })
         <Modal title={t.urgent} onClose={() => setConfirmUrgent(false)} width={440}
           footer={<><button className="btn outline" onClick={() => setConfirmUrgent(false)}>{t.cancel}</button><button className="btn danger" onClick={sendUrgent}>{t.send}</button></>}>
           <p>{t.urgentConfirm}</p>
+          <div className="col mt" style={{ gap: 10 }}>
+            <Select options={[...t.urgentReasons, t.urgentOther]} value={urgentReason} onChange={setUrgentReason} placeholder={t.urgentPick} />
+            <textarea className="field" rows={3} maxLength={400} value={urgentText} onChange={(e) => setUrgentText(e.target.value)} placeholder={t.urgentWrite} />
+          </div>
         </Modal>
       )}
       {openRx && <PrescriptionView id={openRx} t={t} lang={lang} patient={patient} onClose={() => setOpenRx(null)} />}
@@ -243,7 +258,13 @@ function KidsHero({ t, name, medications, taken }) {
 
 // A prescription as the patient sees it. Printable; no signature line.
 function PrescriptionView({ id, t, lang, patient, onClose }) {
-  const { data, loading, error } = useLoad(() => api.get(`/me/prescriptions/${id}`), [id])
+  const toast = useToast()
+  const { data, loading, error, reload } = useLoad(() => api.get(`/me/prescriptions/${id}`), [id])
+  const partners = useLoad(() => api.get('/me/pharmacies'), [])
+  const [pharmacyId, setPharmacyId] = useState('')
+  async function send() {
+    try { await api.post(`/me/prescriptions/${id}/send`, { pharmacyId }); toast.success(t.sentOk); reload() } catch (err) { toast.error(err) }
+  }
   return (
     <Modal title={t.prescription} onClose={onClose} width={640}
       footer={<><button className="btn outline" onClick={onClose}>{t.close}</button><button className="btn" onClick={() => window.print()}><Printer size={14} /> {t.print}</button></>}>
@@ -266,6 +287,18 @@ function PrescriptionView({ id, t, lang, patient, onClose }) {
             </tbody>
           </table>
           {data.advice.length > 0 && <div><b>{t.advice}:</b> {data.advice.join(' · ')}</div>}
+          <RxQr prescription={data} labels={t} />
+          {!data.dispensedAt && (
+            <div className="card sky no-print" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+              <b>{t.sendTo}</b>
+              {partners.data && partners.data.length > 0 ? (
+                <div className="row center mt" style={{ gap: 8 }}>
+                  <div className="grow"><Select options={partners.data.map((p) => ({ value: p.id, label: p.name }))} value={pharmacyId} onChange={setPharmacyId} placeholder={t.pickPharmacy} /></div>
+                  <button className="btn" disabled={!pharmacyId} onClick={send}>{t.send2}</button>
+                </div>
+              ) : <div className="small mt">{t.noPartners}</div>}
+            </div>
+          )}
         </div>
       )}
     </Modal>
