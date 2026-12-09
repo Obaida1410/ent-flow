@@ -77,9 +77,9 @@ export const NEWS = [
     source: 'https://www.entnet.org/quality-practice/quality-products/clinical-practice-guidelines/cpg-tinnitus-update/', sourceName: 'entnet.org',
   },
   {
-    date: '2025-01-01', dateLabel: '2025', type: 'guideline', title: 'AAO-HNSF Clinical Practice Guideline: Adult Sinusitis (Update)',
+    date: '2025-07-31', type: 'guideline', title: 'AAO-HNSF Clinical Practice Guideline: Adult Sinusitis (Update)',
     text: 'Revises the 2015 guideline; covers diagnosis, antibiotic use, watchful waiting and biologics. A separate 2025 guideline covers surgical management of chronic rhinosinusitis.',
-    inSystem: 'ENT Flow\'s rhinosinusitis treatment template still cites the 2015 guideline (aao-sinusitis-2015). Review the template against the 2025 update.',
+    inSystem: 'ENT Flow\'s rhinosinusitis treatment template now cites this 2025 update (watchful waiting first for most adults).',
     source: 'https://bulletin.entnet.org/article/new-cpg-adult-sinusitis-update/', sourceName: 'bulletin.entnet.org',
   },
   {
