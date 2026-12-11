@@ -23,7 +23,9 @@ const { HttpError } = require('./utils/errors')
 function createApp() {
   const app = express()
   app.disable('x-powered-by')
-  app.set('trust proxy', 'loopback')
+  // Behind a hosting proxy (Railway, Render, Fly...) set TRUST_PROXY=1 so the
+  // login rate limit sees the real client address
+  app.set('trust proxy', config.trustProxy)
   app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }))
   app.use(requestId)
   app.use(express.json({ limit: '2mb' }))
@@ -31,6 +33,12 @@ function createApp() {
 
   app.get('/api/health', (req, res) => res.json({ ok: true, time: new Date().toISOString() }))
   app.use('/api/auth', require('./routes/auth'))
+
+  // Public modules first (no sign-in)
+  for (const file of fs.readdirSync(path.join(__dirname, 'routes', 'modules')).filter((f) => f.endsWith('.js')).sort()) {
+    const mod = require(path.join(__dirname, 'routes', 'modules', file))
+    if (mod.public) app.use('/api' + (mod.mount || ''), mod.router)
+  }
 
   // Everything below requires a signed-in user
   app.use('/api', authenticate)
@@ -41,11 +49,12 @@ function createApp() {
   //   { router, mount? }   and is mounted at /api + mount.
   // New modules are picked up automatically, so merging a part never
   // needs a change in this file.
+  // v2.6: a module that exports { public: true } is reachable without
+  // signing in (for example the pharmacy check behind a prescription QR
+  // code) and is mounted before the authentication check below.
   const modulesDir = path.join(__dirname, 'routes', 'modules')
-  for (const file of fs.readdirSync(modulesDir).filter((f) => f.endsWith('.js')).sort()) {
-    const mod = require(path.join(modulesDir, file))
-    app.use('/api' + (mod.mount || ''), mod.router)
-  }
+  const modules = fs.readdirSync(modulesDir).filter((f) => f.endsWith('.js')).sort().map((file) => require(path.join(modulesDir, file)))
+  for (const mod of modules.filter((m) => !m.public)) app.use('/api' + (mod.mount || ''), mod.router)
   app.use('/api', (req, res, next) => next(new HttpError(404, 'Route not found')))
 
   // In production the backend also serves the built frontend

@@ -27,7 +27,10 @@ const OPTIONS = {
     'Alcohol', 'Excess caffeine', 'Voice overuse', 'Headphone use (loud music)', 'Swimming', 'Cotton-bud ear cleaning',
   ],
   smokingIndex: ['0 (non-smoker)', '< 100', '100 - 199', '200 - 399', '400 - 599', '≥ 600'],
-  payer: ['Self-pay', 'Private insurance', 'Company contract', 'Universal Health Insurance', 'Syndicate', 'Charity'],
+  payer: ['Self-pay', 'Insurance', 'Charity'],
+  // When the payer is Insurance, the type is saved as "Insurance: <type>"
+  insuranceType: ['Private insurance', 'Company contract', 'Universal Health Insurance', 'Syndicate'],
+  urgentReason: ['Sudden hearing loss', 'Heavy nosebleed', 'Bleeding after surgery', 'Severe ear pain', 'High fever after surgery', 'Difficulty breathing or swallowing', 'Swelling of the face or neck'],
   language: ['Arabic', 'English', 'French'],
   bloodGroup: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Unknown'],
 
@@ -173,7 +176,7 @@ const OPTIONS = {
   // ---------- Appointments ----------
   visitType: ['New consultation', 'Follow-up', 'Hearing test', 'Post-operative review', 'Ear cleaning', 'Results review', 'Urgent'],
   appointmentReason: ['Ear', 'Nose', 'Throat', 'Hearing', 'Voice', 'Balance', 'Child, post-op', 'Neck swelling', 'Sleep / snoring'],
-  appointmentStatus: ['Booked', 'Checked in', 'Waiting', 'In visit', 'Completed', 'Cancelled', 'No-show'],
+  appointmentStatus: ['Requested', 'Booked', 'Checked in', 'Waiting', 'In visit', 'Completed', 'Cancelled', 'No-show'],
   appointmentFlag: ['', 'Urgent', 'Referral in', 'Insurance', 'No-show risk', 'Interpreter needed', 'Wheelchair'],
   room: ['Room 1', 'Room 2', 'Procedure room', 'Audiology booth'],
   cancelReason: ['Patient request', 'Doctor unavailable', 'Rescheduled', 'Duplicate booking', 'No show', 'Clinic closed'],

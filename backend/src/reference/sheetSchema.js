@@ -31,7 +31,7 @@ const SHEET_SECTIONS = [
       { id: 'habits', label: 'Habits', kind: 'multi', options: 'habits' },
       { id: 'cigarettesPerDay', label: 'Cigarettes per day', kind: 'number', min: 0, max: 200, showIf: { field: 'habits', includesAny: ['Cigarette smoker', 'Ex-smoker'] } },
       { id: 'smokingYears', label: 'Years of smoking', kind: 'number', min: 0, max: 90, showIf: { field: 'habits', includesAny: ['Cigarette smoker', 'Ex-smoker'] } },
-      { id: 'smokingIndex', label: 'Smoking index (cigarettes/day × years)', kind: 'computed', formula: 'smokingIndex' },
+      { id: 'smokingIndex', label: 'Smoking index (cigarettes/day × years)', kind: 'computed', formula: 'smokingIndex', showIf: { field: 'habits', includesAny: ['Cigarette smoker', 'Ex-smoker'] } },
       { id: 'tele', label: 'Tele (phone)', kind: 'text', options: null },
     ],
   },
@@ -145,13 +145,6 @@ const SHEET_SECTIONS = [
       { id: 'diagnosis', label: 'Diagnosis', kind: 'multi', options: 'diagnosis' },
       { id: 'operationNeeded', label: 'Operation needed', kind: 'multi', options: 'operationNeeded' },
       { id: 'operativeData', label: 'Operative data', kind: 'long', options: 'operativeData' },
-    ],
-  },
-  {
-    id: 'visits', title: 'Later visits', part: 'visit',
-    fields: [
-      { id: 'secondVisit', label: '2nd visit', kind: 'long', options: 'visitProgress' },
-      { id: 'thirdVisit', label: '3rd visit', kind: 'long', options: 'visitProgress' },
     ],
   },
 ]

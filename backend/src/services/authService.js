@@ -97,10 +97,16 @@ function createSession(user, req) {
 }
 
 function findUserForLogin(identifier) {
-  return database.one(
+  const found = database.one(
     'SELECT * FROM users WHERE username = ? COLLATE NOCASE OR email = ? COLLATE NOCASE OR phone = ?',
     identifier, identifier, identifier,
   )
+  if (found) return found
+  // v2.6: a phone number typed in any common form (010..., +20 10 ..., 0020...)
+  let phone = null
+  try { phone = require('../utils/validate').egyptMobile(identifier) } catch { return null }
+  if (!phone) return null
+  return database.one('SELECT * FROM users WHERE phone = ? OR username = ?', phone, phone.replace(/\s/g, ''))
 }
 
 /** Checks the credentials and opens a session. Throws 401/403/423 on failure. */
