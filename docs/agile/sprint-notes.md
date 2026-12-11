@@ -13,7 +13,7 @@ in their own PR, or the leader adds them all.
 | Obaida1410 | Created Phase 2 issues (#55, #56) and merged Feature A backend platform v2.6 | Merging Feature B (#56) deployment, CI/CD, SRS, and diagrams | None |
 | A-Ram-adan | | | |
 | shahdraafat057-crypto | | | |
-| malakcodes06 | | | |
+| malakcodes06 | | Created Phase 2 issues #59 and #60; pushed `feature/59-consultation-safety-cleanup`; opened PR #61 with backend, frontend and tests; backend tests 48/48 and frontend build green; requested review from Nadia605. | PR #61 waits for review and merge; Feature B (#60) waits for #61 and M5-A's `qrcode` dependency. |
 | Nadia605 | | | |
 
 ## Sprint review - 11/12/2026
