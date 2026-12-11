@@ -9,13 +9,17 @@ let api
 let doctor
 let patientId
 let childId
+let reception
 before(async () => {
   createUser('drx', 'doctor')
+  createUser('recx', 'receptionist')
   api = await start()
   doctor = (await api.login('drx')).token
-  patientId = (await api.call('POST', '/patients', { token: doctor, body: { fullName: 'Adult Patient', dateOfBirth: '1990-01-01' } })).body.id
+  reception = (await api.login('recx')).token
+  // v2.6: reception registers patients; the doctor only reads them
+  patientId = (await api.call('POST', '/patients', { token: reception, body: { fullName: 'Adult Patient', dateOfBirth: '1990-01-01' } })).body.id
   await api.call('POST', `/patients/${patientId}/allergies`, { token: doctor, body: { type: 'Drug', substance: 'Penicillin', reaction: 'Rash' } })
-  childId = (await api.call('POST', '/patients', { token: doctor, body: { fullName: 'Small Child', dateOfBirth: new Date(Date.now() - 6 * 31557600000).toISOString().slice(0, 10), isChild: true, guardianName: 'Parent', guardianPhone: '+20 10 0000 0000' } })).body.id
+  childId = (await api.call('POST', '/patients', { token: reception, body: { fullName: 'Small Child', dateOfBirth: new Date(Date.now() - 6 * 31557600000).toISOString().slice(0, 10), isChild: true, guardianName: 'Parent Person', guardianPhone: '+20 10 0000 0000' } })).body.id
 })
 after(() => api.close())
 
