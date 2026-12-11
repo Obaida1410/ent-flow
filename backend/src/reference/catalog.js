@@ -91,4 +91,42 @@ function findDrug(name) {
   return DRUGS.find((d) => d.name.toLowerCase() === lower) || DRUGS.find((d) => lower.includes(d.generic.split(' ')[0]))
 }
 
-module.exports = { DRUGS, DIAGNOSES, ALLERGY_CLASS_RULES, findDrug }
+// v2.6: brand names common in Egyptian pharmacies, mapped to the generic
+// catalog entry (doses, class and allergy checks come from that entry).
+// [brand, catalog name]
+const EGYPT_BRANDS = [
+  ['Hibiotic 1 g', 'Amoxicillin / clavulanate 1 g tablets'],
+  ['Augmentin 1 g', 'Amoxicillin / clavulanate 1 g tablets'],
+  ['Megamox 1 g', 'Amoxicillin / clavulanate 1 g tablets'],
+  ['Curam 1 g', 'Amoxicillin / clavulanate 1 g tablets'],
+  ['Augmentin 457 suspension', 'Amoxicillin / clavulanate suspension 457 mg / 5 ml'],
+  ['E-Mox 500', 'Amoxicillin 500 mg capsules'],
+  ['Zinnat 500', 'Cefuroxime 500 mg tablets'],
+  ['Xithrone 500', 'Azithromycin 500 mg tablets'],
+  ['Zithromax 500', 'Azithromycin 500 mg tablets'],
+  ['Xithrone suspension', 'Azithromycin suspension 200 mg / 5 ml'],
+  ['Klacid 500', 'Clarithromycin 500 mg tablets'],
+  ['Dalacin C 300', 'Clindamycin 300 mg capsules'],
+  ['Tavanic 500', 'Levofloxacin 500 mg tablets'],
+  ['Brufen 400', 'Ibuprofen 400 mg tablets'],
+  ['Cataflam 50', 'Diclofenac potassium 50 mg tablets'],
+  ['Panadol 500', 'Paracetamol 500 mg tablets'],
+  ['Cetal 500', 'Paracetamol 500 mg tablets'],
+  ['Cetal suspension', 'Paracetamol suspension 120 mg / 5 ml'],
+  ['Zyrtec 10', 'Cetirizine 10 mg tablets'],
+  ['Claritine 10', 'Loratadine 10 mg tablets'],
+  ['Aerius 5', 'Desloratadine 5 mg tablets'],
+  ['Singulair 10', 'Montelukast 10 mg tablets'],
+  ['Solupred 5', 'Prednisolone 5 mg tablets'],
+  ['Betaserc 16', 'Betahistine 16 mg tablets'],
+  ['Nasonex', 'Mometasone nasal spray 50 mcg'],
+  ['Flixonase', 'Fluticasone propionate nasal spray 50 mcg'],
+  ['Rhinocort', 'Budesonide nasal spray 64 mcg'],
+  ['Otrivin', 'Xylometazoline 0.1% nasal spray'],
+  ['Tantum Verde spray', 'Benzydamine 0.15% throat spray'],
+  ['Kapron 500', 'Tranexamic acid 500 mg tablets'],
+  ['Nexium 40', 'Esomeprazole 40 mg tablets'],
+  ['Gaviscon', 'Sodium alginate oral suspension'],
+].map(([brand, catalog]) => ({ brand, catalog }))
+
+module.exports = { DRUGS, DIAGNOSES, ALLERGY_CLASS_RULES, findDrug, EGYPT_BRANDS }

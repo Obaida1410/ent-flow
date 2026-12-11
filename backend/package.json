@@ -1,6 +1,6 @@
 {
   "name": "ent-flow-backend",
-  "version": "2.0.0",
+  "version": "2.6.0",
   "private": true,
   "type": "commonjs",
   "main": "src/server.js",
@@ -9,9 +9,10 @@
   },
   "scripts": {
     "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
+    "dev": "node --watch-path=./src src/server.js",
     "migrate": "node src/db/migrate.js",
     "seed": "node src/db/seed.js --reset",
+    "accounts": "node src/db/seed.js --accounts",
     "test": "node --no-warnings --test --test-concurrency=1 tests/*.test.js"
   },
   "dependencies": {
