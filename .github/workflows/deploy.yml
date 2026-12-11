@@ -1,0 +1,62 @@
+# ENT Flow continuous deployment (GitHub Actions)
+# Runs after the CI workflow finishes green on main:
+#   1. backend  -> Railway (Dockerfile in the repo root, data on the /data volume)
+#   2. frontend -> Vercel (frontend/, vercel.json forwards /api to Railway)
+# Needs these repository secrets (Settings -> Secrets and variables -> Actions):
+#   RAILWAY_TOKEN      project token from Railway (project ent-flow-clinic -> Settings -> Tokens)
+#   VERCEL_TOKEN       token from Vercel (Account settings -> Tokens)
+#   VERCEL_ORG_ID      "orgId" from frontend/.vercel/project.json after `npx vercel link`
+#   VERCEL_PROJECT_ID  "projectId" from the same file
+# If a secret is missing the job is skipped with a message instead of failing.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  backend:
+    name: Deploy backend to Railway
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+      - name: Deploy
+        run: |
+          if [ -z "$RAILWAY_TOKEN" ]; then echo "RAILWAY_TOKEN is not set: skipping backend deploy"; exit 0; fi
+          npx -y @railway/cli up --service backend --ci
+
+  frontend:
+    name: Deploy frontend to Vercel
+    needs: backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+      - name: Deploy
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then echo "VERCEL_TOKEN is not set: skipping frontend deploy"; exit 0; fi
+          npx -y vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
+          npx -y vercel@latest build --prod --token="$VERCEL_TOKEN"
+          npx -y vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"
