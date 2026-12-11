@@ -71,7 +71,22 @@ router.post('/prescriptions/check', need('prescriptions:write'), (req, res) => {
   res.json(prescriptionService.check(req.body.patientId, prescriptionService.cleanItems(req.body.items), req.body.weightKg ? Number(req.body.weightKg) : null))
 })
 router.post('/prescriptions', need('prescriptions:write'), (req, res) => res.status(201).json(prescriptionService.create(req, req.body)))
+// v2.6: the prescription as a FHIR R4 Bundle a pharmacy system can import
+router.get('/prescriptions/:id/fhir', need('prescriptions:read'), (req, res) => {
+  res.set('Content-Disposition', `attachment; filename="prescription-${req.params.id}-fhir.json"`)
+  res.json(require('../../services/pharmacyService').fhirById(req.params.id))
+})
 router.get('/prescriptions/:id', need('prescriptions:read'), (req, res) => res.json(prescriptionService.getById(req.params.id)))
 router.put('/prescriptions/:id', need('prescriptions:write'), (req, res) => res.json(prescriptionService.update(req, req.params.id, req.body)))
+
+// ---------- v2.6: the doctor asks the assistant to record vitals ----------
+// (vitals are recorded by the assistant only; a child's weight is needed for doses)
+router.post('/patients/:id/vitals-request', need('vitals:request'), (req, res) => {
+  const patient = require('../../services/patientService').getById(req.params.id)
+  const reason = String((req.body && req.body.reason) || 'Weight is needed for the prescription').slice(0, 200)
+  require('../../services/notificationService').send({ role: 'nurse', level: 'red', title: `Vitals needed: ${patient.fullName}`, body: `${req.user.fullName}: ${reason}`, linkPage: 'nurse', entityId: patient.id })
+  require('../../services/auditService').record(req, { action: 'VITALS_REQUEST', entityType: 'patient', entityId: patient.id, metadata: { reason } })
+  res.json({ sent: true })
+})
 
 module.exports = { router }

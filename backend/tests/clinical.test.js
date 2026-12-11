@@ -67,7 +67,7 @@ test('decision support: rules give an allergy alert and a guideline treatment te
   const accepted = await api.call('POST', `/suggestions/${template.id}/decision`, { token: doctor, body: { decision: 'Accepted' } })
   assert.equal(accepted.body.status, 'Accepted')
   const plans = await api.call('GET', `/visits/${visit.id}/plans`, { token: doctor })
-  assert.deepEqual(plans.body.map((p) => p.line), [1, 2, 3])
+  assert.deepEqual(plans.body.map((p) => p.line), [1], 'one plan only (v2.6)')
 })
 
 test('summary without AI is a labelled template draft that the doctor approves', async () => {

@@ -42,7 +42,7 @@ export default function VisitSummary({ visit, summaries, prescriptions, onChange
         <div className="row between center">
           <h2>Post-appointment summary</h2>
           <div className="row center" style={{ gap: 6 }}>
-            {latest && <span className="ai-badge"><Sparkles size={11} /> {latest.source}</span>}
+            {latest && <span className="ai-badge"><Sparkles size={11} /> {latest.source && latest.source.startsWith('AI') ? 'AI summary' : latest.source}</span>}
             {latest && <Tag color={latest.status === 'Approved' ? 'green' : 'soft-amber'}>{latest.status}</Tag>}
           </div>
         </div>
