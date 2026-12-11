@@ -12,7 +12,7 @@
 // =========================================================
 const config = require('../config')
 const optionService = require('./optionService')
-const { DRUGS } = require('../reference/catalog')
+const { DRUGS, EGYPT_BRANDS } = require('../reference/catalog')
 
 const cache = new Map()
 const CACHE_MS = 3600000
@@ -84,8 +84,14 @@ async function search(query, { external = true } = {}) {
     if (config.drugs.drugBankApiKey) sources.DrugBank = bank.status === 'fulfilled' ? 'ok' : `unavailable (${bank.reason.message})`
     remote = [...(fda.value || []), ...(bank.value || [])]
   }
-  const seen = new Set(local.map((d) => d.name.toLowerCase()))
-  const results = [...local, ...remote.filter((d) => !seen.has(d.name.toLowerCase()))]
+  // Egyptian brand names: "Hibiotic" finds "Hibiotic 1 g (Amoxicillin / clavulanate 1 g tablets)"
+  const term = q.toLowerCase()
+  const brands = term.length >= 2 ? EGYPT_BRANDS.filter((b) => b.brand.toLowerCase().includes(term)).slice(0, 8).map((b) => {
+    const drug = DRUGS.find((d) => d.name === b.catalog)
+    return { name: `${b.brand} (${b.catalog})`, generic: drug ? drug.generic : '', route: drug ? drug.route : '', doses: drug ? drug.doses : [], source: 'Egyptian brand' }
+  }) : []
+  const seen = new Set()
+  const results = [...brands, ...local, ...remote].filter((d) => { const k = d.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true })
   return { results, sources }
 }
 

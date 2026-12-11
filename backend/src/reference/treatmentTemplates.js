@@ -48,7 +48,7 @@ const TEMPLATES = [
     ],
   },
   {
-    match: /acute sinusitis|rhinosinusitis/i, title: 'Acute bacterial rhinosinusitis (adult)', ref: 'aao-sinusitis-2015',
+    match: /acute sinusitis|rhinosinusitis/i, title: 'Acute bacterial rhinosinusitis (adult)', ref: 'aao-sinusitis-2025',
     lines: [
       { approach: 'Medical', plan: 'Watchful waiting or amoxicillin (with or without clavulanate) for 5-10 days; saline irrigation and intranasal steroid for symptoms.', reviewIn: 'After 1 week' },
       { approach: 'Medical', plan: 'Change antibiotic if worse at any time or not improved by 7 days.', switchIf: 'No improvement after 1 week' },

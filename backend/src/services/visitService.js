@@ -14,7 +14,8 @@ const { OPTIONS } = require('../reference/options')
 const { nextId } = require('../utils/ids')
 const { now } = require('../utils/dates')
 const v = require('../utils/validate')
-const { badRequest, notFound } = require('../utils/errors')
+const { badRequest, forbidden, notFound } = require('../utils/errors')
+const { can } = require('../auth/permissions')
 
 const NOTE_FIELDS = ['Complaint', 'History', 'Ear exam', 'Nose, throat', 'Assessment', 'Plan']
 
@@ -113,6 +114,8 @@ function cleanVitals(vitals) {
 function update(req, id, body) {
   const before = getRow(id)
   if (before.status === 'Completed' && !body.reopen && req.user.role !== 'doctor') throw badRequest('This visit is completed')
+  // Vitals are recorded by the assistant (v2.6: not the doctor)
+  if (body.vitals !== undefined && !can(req.user.role, 'vitals:write')) throw forbidden('Vitals are recorded by the assistant')
   // Nurses may only record vitals
   if (req.user.role === 'nurse' && Object.keys(body).some((k) => k !== 'vitals')) throw badRequest('Nurses can only record vitals')
 

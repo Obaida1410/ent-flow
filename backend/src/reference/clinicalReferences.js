@@ -42,11 +42,11 @@ const REFERENCES = {
     doi: '10.1177/0194599816689667', pmid: '28248609',
     usedFor: ['Treatment plan template: BPPV (repositioning manoeuvre first line)'],
   },
-  'aao-sinusitis-2015': {
-    title: 'Clinical Practice Guideline (Update): Adult Sinusitis',
-    authors: 'Rosenfeld RM, Piccirillo JF, Chandrasekhar SS, et al.',
-    year: 2015, journal: 'Otolaryngology-Head and Neck Surgery 152(2 Suppl):S1-S39',
-    doi: '10.1177/0194599815572097', pmid: '25832968',
+  'aao-sinusitis-2025': {
+    title: 'Clinical Practice Guideline: Adult Sinusitis Update',
+    authors: 'AAO-HNSF Adult Sinusitis Guideline Update Group',
+    year: 2025, journal: 'Otolaryngology-Head and Neck Surgery 173(S1):S1-S56',
+    doi: '10.1002/ohn.1344', pmid: '40742114',
     usedFor: ['Treatment plan template: acute bacterial rhinosinusitis'],
   },
   'aao-ar-2015': {
