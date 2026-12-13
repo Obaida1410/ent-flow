@@ -17,7 +17,7 @@ Acceptance: `clinical.test.js`, `pharmacy.test.js`. Diagrams: `class-diagram.dra
 ## User stories
 
 1. As a doctor, I want the system to warn me when a medicine clashes with the patient's allergy or age, so I don't prescribe something unsafe.
-2. As a patient, I want my prescription to have a QR code, so any pharmacy can open it without calling the clinic.
-3. As a pharmacist, I want to open the QR link and mark the prescription as dispensed once, so the same medicines are never given twice.
+2. As a patient, I want my prescription to have a QR code, so anyone with the code can open a read-only, rate-limited copy without calling the clinic.
+3. As a pharmacist, I want to open the QR link and mark the prescription as dispensed, so that the system refuses a second recorded dispense and double dispensing is much less likely.
 
 Why FHIR: We use FHIR, the HL7 standard for health data, so a pharmacy system can read the prescription directly instead of retyping it.
