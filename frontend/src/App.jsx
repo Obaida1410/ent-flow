@@ -26,7 +26,7 @@ import { useAuth } from './context/AuthContext.jsx'
 import { useClinic } from './context/ClinicContext.jsx'
 
 // Every page component that exists in the code (loaded with the app)
-const FOUND = import.meta.glob(['./pages/doctor/*.jsx', './pages/nurse/*.jsx', './pages/reception/*.jsx', './pages/admin/*.jsx', './pages/patient/PatientApp.jsx'], { eager: true })
+const FOUND = import.meta.glob(['./pages/doctor/*.jsx', './pages/nurse/*.jsx', './pages/reception/*.jsx', './pages/admin/*.jsx', './pages/pharmacy/*.jsx', './pages/patient/PatientApp.jsx'], { eager: true })
 
 // Page id (from menus.js) -> the file that draws it
 const PAGE_FILES = {
@@ -36,9 +36,11 @@ const PAGE_FILES = {
   referrals: './pages/doctor/Referrals.jsx', surgery: './pages/doctor/BeforeSurgery.jsx', news: './pages/doctor/EntNews.jsx',
   nurse: './pages/nurse/NurseWorkspace.jsx', scan: './pages/nurse/DocumentScan.jsx', queue: './pages/reception/LiveQueue.jsx',
   owner: './pages/admin/Overview.jsx', users: './pages/admin/UserManagement.jsx', audit: './pages/admin/AuditLogs.jsx',
+  pharmacy: './pages/pharmacy/PharmacyDesk.jsx',
 }
 const PAGES = Object.fromEntries(Object.entries(PAGE_FILES).filter(([, file]) => FOUND[file]).map(([id, file]) => [id, FOUND[file].default]))
 const PatientApp = FOUND['./pages/patient/PatientApp.jsx'] ? FOUND['./pages/patient/PatientApp.jsx'].default : null
+const PharmacyVerify = FOUND['./pages/pharmacy/PharmacyVerify.jsx'] ? FOUND['./pages/pharmacy/PharmacyVerify.jsx'].default : null
 
 function NotYet({ text }) {
   return <div style={{ maxWidth: 560 }}><Empty text={text} /></div>
@@ -50,6 +52,12 @@ export default function App() {
   const nav = useNavigation()
 
   const arrows = <NavButtons canBack={nav.canBack} canForward={nav.canForward} onBack={nav.back} onForward={nav.forward} />
+
+  // v2.6: the QR code printed on a prescription opens /rx/<token>.
+  // That page is public: the random token is the only key, so it is
+  // shown before the sign-in check.
+  const rxToken = (window.location.pathname.match(/^\/rx\/([0-9a-f]{32})$/i) || [])[1]
+  if (rxToken && PharmacyVerify) return <PharmacyVerify token={rxToken.toLowerCase()} />
 
   if (checking) return <div className="center-screen"><Loading text="Starting ENT Flow…" /></div>
   if (!user) return <Login navButtons={arrows} />
