@@ -276,6 +276,108 @@ export function LongText({ field, value = '', onChange, rows = 3, placeholder = 
   )
 }
 
+// Any free text box (one line or several) with completion while typing:
+// phrases from a list ("field", optional) first, then AI ideas after a
+// short pause. Tab accepts the first one, Escape hides them.
+export function SmartText({ field, label, value = '', onChange, multiline = false, rows = 3, placeholder, context, dir = 'auto', className = '', style, disabled = false, ...rest }) {
+  const [phrases, setPhrases] = useState([])
+  const [focused, setFocused] = useState(false)
+  const [hidden, setHidden] = useState(false)
+  useEffect(() => {
+    let alive = true
+    if (field) loadList(field).then((list) => { if (alive) setPhrases(list) })
+    return () => { alive = false }
+  }, [field])
+
+  // The part being completed: the whole value (one line) or the current sentence (several lines)
+  const text = value || ''
+  const cut = multiline ? Math.max(text.lastIndexOf('.'), text.lastIndexOf('\n'), text.lastIndexOf('؟')) : -1
+  const fragment = text.slice(cut + 1).replace(/^\s+/, '')
+  const lower = fragment.toLowerCase()
+  const local = fragment.length >= 1 && !/\s$/.test(text)
+    ? phrases.filter((p) => p.toLowerCase().startsWith(lower) && p.toLowerCase() !== lower).slice(0, 3)
+    : []
+  const ai = useAiSuggestions({ enabled: focused && !hidden && !disabled && local.length < 2 && !/[\s,]$/.test(text), field: field || 'text', label: label || labelOf(field), text: fragment, mode: multiline ? 'continue' : 'value', context, delay: multiline ? 550 : 400 })
+  const ideas = [...new Set([...local, ...ai])].slice(0, 4)
+  const show = focused && !hidden && !disabled && ideas.length > 0
+
+  const complete = (idea) => { onChange(text.slice(0, text.length - fragment.length) + idea); setHidden(false) }
+  function onKeyDown(e) {
+    if (show && e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); complete(ideas[0]) }
+    if (e.key === 'Escape') setHidden(true)
+  }
+  const props = {
+    className: ('field ' + className).trim(), value: text, dir, placeholder, style, disabled, ...rest,
+    onChange: (e) => { onChange(e.target.value); setHidden(false) },
+    onKeyDown,
+    onFocus: () => setFocused(true),
+    onBlur: () => setTimeout(() => setFocused(false), 150),
+  }
+  return (
+    <div className="smart-text">
+      {multiline ? <textarea rows={rows} {...props} /> : <input autoComplete="off" {...props} />}
+      {show && (
+        <div className={'inline-suggest' + (local.length ? '' : ' ai')}>
+          <span className="kbd">Tab</span>
+          {!local.length && <Sparkles size={12} className="ai-icon" />}
+          {ideas.map((p, i) => <button type="button" key={p} className={i === 0 ? 'first' : ''} onMouseDown={(e) => { e.preventDefault(); complete(p) }}><Highlighted item={p} typed={fragment} /></button>)}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// A plain dropdown for short fixed choices (sex, yes / no ...)
+export function Select({ options, value, onChange, placeholder = 'Select…', required = false, disabled = false, id }) {
+  return (
+    <div className="select-wrap">
+      <select id={id} className={'field select' + (value ? '' : ' empty')} value={value || ''} required={required} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+        <option value="" disabled={required}>{placeholder}</option>
+        {options.map((o) => {
+          const opt = typeof o === 'string' ? { value: o, label: o } : o
+          return <option key={opt.value} value={opt.value}>{opt.label}</option>
+        })}
+      </select>
+      <ChevronDown size={15} className="combo-arrow" />
+    </div>
+  )
+}
+
+// Payer: Self-pay, Insurance or Charity. With Insurance a second list asks
+// the insurance type (Company contract is one of them); the value is
+// saved as "Insurance: Company contract". Older values still show.
+export const PAYERS = ['Self-pay', 'Insurance', 'Charity']
+export const INSURANCE_TYPES = ['Private insurance', 'Company contract', 'Universal Health Insurance', 'Syndicate']
+export function PayerSelect({ value, onChange, labels = {} }) {
+  const text = value || ''
+  const kind = text.startsWith('Insurance') || INSURANCE_TYPES.includes(text) ? 'Insurance' : text
+  const type = text.startsWith('Insurance: ') ? text.slice(11) : INSURANCE_TYPES.includes(text) ? text : ''
+  return (
+    <div className="col" style={{ gap: 6 }}>
+      <Select options={PAYERS.map((p) => ({ value: p, label: labels[p] || p }))} value={kind} placeholder={labels.placeholder || 'Select payer'}
+        onChange={(next) => onChange(next === 'Insurance' ? 'Insurance' : next)} />
+      {kind === 'Insurance' && (
+        <Select options={INSURANCE_TYPES.map((p) => ({ value: p, label: labels[p] || p }))} value={type} placeholder={labels.typePlaceholder || 'Insurance type'}
+          onChange={(next) => onChange(next ? `Insurance: ${next}` : 'Insurance')} />
+      )}
+    </div>
+  )
+}
+
+// Password box with a show / hide (eye) button
+export function PasswordInput({ value, onChange, className = '', ...rest }) {
+  const [visible, setVisible] = useState(false)
+  return (
+    <div className="password-wrap">
+      <input {...rest} className={('field ' + className).trim()} type={visible ? 'text' : 'password'} value={value} onChange={onChange} />
+      <button type="button" className="password-eye" onClick={() => setVisible(!visible)}
+        title={visible ? 'Hide password' : 'Show password'} aria-label={visible ? 'Hide password' : 'Show password'} aria-pressed={visible}>
+        {visible ? <EyeOff size={16} /> : <Eye size={16} />}
+      </button>
+    </div>
+  )
+}
+
 // A labelled field wrapper
 export function Field({ label, children, hint }) {
   return (

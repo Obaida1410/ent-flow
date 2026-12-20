@@ -28,7 +28,7 @@ export function NeedPatient({ title = 'Choose a patient', text = 'Search for the
 }
 
 export function AllergyTags({ allergies }) {
-  if (!allergies || allergies.length === 0) return <Tag color="green">No known allergies</Tag>
+  if (!allergies || allergies.length === 0) return null
   return (
     <>
       {allergies.map((a) => (

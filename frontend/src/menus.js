@@ -8,7 +8,7 @@
 // =========================================================
 import {
   LayoutGrid, Calendar, Users, ClipboardList, Stethoscope, Pill, Bell, Ear, Send, ScanLine, Wallet,
-  UserRound, ShieldCheck, ScrollText, Scissors, Newspaper,
+  UserRound, ShieldCheck, ScrollText, Scissors, Newspaper, Package, Store,
 } from 'lucide-react'
 
 export const MENUS = {
@@ -34,6 +34,8 @@ export const MENUS = {
     { id: 'hearing', label: 'Hearing tools', icon: Ear },
     { id: 'surgery', label: 'Before surgery', icon: Scissors },
     { id: 'scan', label: 'Document scan', icon: ScanLine },
+    { id: 'followup', label: 'Follow-up', icon: Bell },
+    { id: 'stock', label: 'Stock', icon: Package },
   ],
   receptionist: [
     { id: 'queue', label: 'Live queue', icon: LayoutGrid },
@@ -47,10 +49,8 @@ export const MENUS = {
     { id: 'users', label: 'User management', icon: ShieldCheck },
     { id: 'audit', label: 'Audit logs', icon: ScrollText },
   ],
-  // v2.6: partner pharmacy. Only the pharmacy screen (sent prescriptions,
-  // QR check, dispense); no patient files.
   pharmacist: [
-    { id: 'pharmacy', label: 'Pharmacy', icon: Pill },
+    { id: 'pharmacy', label: 'Prescriptions', icon: Store },
   ],
 }
 
