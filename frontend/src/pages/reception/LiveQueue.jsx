@@ -1,12 +1,13 @@
 // =========================================================
 // LiveQueue.jsx  (wireframe W1)
 // Today's patients for the receptionist, from GET /api/queue.
-// The list refreshes every 30 seconds and after every action.
+// The list refreshes every 10 seconds, when the window gets focus and
+// after every action, so a finished patient intake shows at once.
 // Tabs filter the table ("derived data": the filtered list is computed,
 // never stored).
 // =========================================================
 import { useEffect, useState } from 'react'
-import { Plus, UserPlus, MoreHorizontal } from 'lucide-react'
+import { Plus, UserPlus, MoreHorizontal, RefreshCw } from 'lucide-react'
 import { Card, Tag, Segmented, statusColor } from '../../components/ui.jsx'
 import { Loading, ErrorBox, Empty, Modal, useToast } from '../../components/feedback.jsx'
 import { Combo, Field } from '../../components/fields.jsx'
@@ -15,9 +16,10 @@ import PatientForm from '../../components/PatientForm.jsx'
 import PatientPicker from '../../components/PatientPicker.jsx'
 import { formatTime } from '../../components/clinical.jsx'
 import useLoad from '../../hooks/useLoad.js'
+import { AppUrgentCard, RequestsCard, RemindersCard, InsuranceBox } from './FrontDeskCards.jsx'
 import { api } from '../../services/api.js'
 
-const REFRESH_MS = 30000
+const REFRESH_MS = 10000
 
 const FILTERS = {
   All: () => true,
@@ -36,13 +38,29 @@ export default function LiveQueue() {
 
   // Keep the screen up to date while it is open
   useEffect(() => {
-    const timer = setInterval(() => { queue.reload(); billing.reload() }, REFRESH_MS)
-    return () => clearInterval(timer)
+    const reloadAll = () => { queue.reload(); billing.reload(); setTick((t) => t + 1) }
+    const timer = setInterval(reloadAll, REFRESH_MS)
+    const onFocus = () => { if (document.visibilityState === 'visible') reloadAll() }
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onFocus)
+    return () => { clearInterval(timer); window.removeEventListener('focus', onFocus); document.removeEventListener('visibilitychange', onFocus) }
   }, [queue.reload, billing.reload])
 
+  const [tick, setTick] = useState(0)   // makes the side cards reload with the queue
   function refresh() {
     queue.reload()
     billing.reload()
+    setTick((t) => t + 1)
+  }
+
+  async function markIntake(row) {
+    try {
+      await api.post(`/patients/${row.patientId}/intake/desk`, { note: 'History taken on paper at reception' })
+      toast.success(`${row.patientName}: intake marked complete`)
+      refresh()
+    } catch (err) {
+      toast.error(err)
+    }
   }
 
   async function setStatus(row, status) {
@@ -63,8 +81,11 @@ export default function LiveQueue() {
   return (
     <div className="row" style={{ alignItems: 'flex-start' }}>
       <div className="col grow">
-        <h1>Live queue</h1>
-        <p className="muted">{today}. {counts.total} appointments today.</p>
+        <div className="row between center">
+          <h1>Live queue</h1>
+          <button className="btn small outline" onClick={refresh} title="Updates by itself every 10 seconds"><RefreshCw size={13} /> Refresh</button>
+        </div>
+        <p className="muted">{today}. {counts.total} appointments today. Updates by itself.</p>
 
         <div className="grid-3">
           <Card tone="amber"><div className="small">Waiting now</div><div className="big-number">{counts.waiting}</div></Card>
@@ -100,7 +121,12 @@ export default function LiveQueue() {
                       <Tag color={statusColor(row.status)}>{row.status}</Tag>
                       <div className="small" style={{ marginTop: 3 }}>{row.room ? `Room ${row.room}` : 'Room on check-in'}</div>
                     </td>
-                    <td><Tag color={statusColor(row.intakeStatus)}>{row.intakeStatus}</Tag></td>
+                    <td>
+                      <Tag color={statusColor(row.intakeStatus)}>{row.intakeStatus}</Tag>
+                      {row.intakeStatus !== 'Complete' && !['Completed', 'Cancelled', 'No-show'].includes(row.status) && (
+                        <button className="link-btn small" style={{ display: 'block', marginTop: 3 }} title="The patient filled the paper form at the desk" onClick={() => markIntake(row)}>Mark complete</button>
+                      )}
+                    </td>
                     <td>{row.waitMin !== null && row.waitMin !== undefined ? `${row.waitMin} min` : '-'}</td>
                     <td className="actions-col">
                       <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
@@ -119,9 +145,12 @@ export default function LiveQueue() {
       </div>
 
       <div className="col" style={{ width: 320 }}>
+        <AppUrgentCard tick={tick} onBook={setEditing} />
+        <RequestsCard tick={tick} onChanged={refresh} />
         <CheckInCard items={items} onCheckIn={setStatus} onBook={(patient) => setEditing({ patientId: patient.id, patientName: patient.fullName })} />
         <UrgentCard items={items} onBooked={refresh} />
         <BillingCard ready={billing} onBilled={refresh} />
+        <RemindersCard tick={tick} />
         <button className="btn" onClick={() => setEditing({})}><Plus size={14} /> New booking</button>
         <button className="btn outline" onClick={() => setAddingPatient(true)}><UserPlus size={14} /> Add patient</button>
       </div>
@@ -228,7 +257,10 @@ function BillingCard({ ready, onBilled }) {
       {ready.data && list.length === 0 && <p className="small mt">No completed visits waiting for a bill.</p>}
       {list.map((b) => (
         <div key={b.appointmentId} className="list-item mt">
-          <div className="grow"><b>{b.patientName}</b><div className="small">{[b.visitType, b.reason].filter(Boolean).join(', ')}</div></div>
+          <div className="grow">
+            <b>{b.patientName}</b><div className="small">{[b.visitType, b.reason].filter(Boolean).join(', ')}</div>
+            {b.insuranceStatus && <InsuranceBox visit={b} onSaved={onBilled} />}
+          </div>
           <button className="btn small" onClick={() => setBilling(b)}>Bill</button>
         </div>
       ))}
@@ -244,6 +276,9 @@ function BillModal({ visit, onClose, onSaved }) {
   const [items, setItems] = useState([{ name: visit.visitType === 'Follow-up' ? 'Follow-up' : 'Consultation', amount: '' }])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // Insured patient without approval: can still pay as self-pay
+  const needsApproval = visit.insuranceStatus && visit.insuranceStatus !== 'Approved'
+  const [selfPay, setSelfPay] = useState(false)
   const update = (i, key, value) => setItems(items.map((item, j) => (j === i ? { ...item, [key]: value } : item)))
   const total = items.reduce((sum, i) => sum + (Number(i.amount) || 0), 0)
 
@@ -251,7 +286,7 @@ function BillModal({ visit, onClose, onSaved }) {
     setError('')
     setBusy(true)
     try {
-      await api.post('/billing/invoices', { patientId: visit.patientId, appointmentId: visit.appointmentId, items: items.map((i) => ({ name: i.name, amount: Number(i.amount) })), paid: true })
+      await api.post('/billing/invoices', { patientId: visit.patientId, appointmentId: visit.appointmentId, items: items.map((i) => ({ name: i.name, amount: Number(i.amount) })), paid: true, selfPay: selfPay || undefined })
       toast.success(`Invoice saved: EGP ${total}`)
       onSaved()
     } catch (err) {
@@ -273,10 +308,17 @@ function BillModal({ visit, onClose, onSaved }) {
         ))}
         <button className="btn small outline" style={{ alignSelf: 'flex-start' }} onClick={() => setItems([...items, { name: '', amount: '' }])}><Plus size={13} /> Add item</button>
         <Field label="Total"><div className="field readonly">EGP {total}</div></Field>
+        {visit.insuranceStatus === 'Approved' && <div className="state ok">Insurance approval {visit.approvalNo} is added to the invoice.</div>}
+        {needsApproval && (
+          <label className="row center small" style={{ gap: 6 }}>
+            <input type="checkbox" checked={selfPay} onChange={(e) => setSelfPay(e.target.checked)} />
+            No insurance approval: the patient pays as self-pay
+          </label>
+        )}
         {error && <div className="state error">{error}</div>}
         <div className="row" style={{ justifyContent: 'flex-end' }}>
           <button className="btn outline" onClick={onClose}>Cancel</button>
-          <button className="btn" disabled={busy || items.some((i) => !i.name || i.amount === '')} onClick={save}>{busy ? 'Saving…' : 'Save as paid'}</button>
+          <button className="btn" disabled={busy || items.some((i) => !i.name || i.amount === '') || (needsApproval && !selfPay)} onClick={save}>{busy ? 'Saving…' : 'Save as paid'}</button>
         </div>
       </div>
     </Modal>

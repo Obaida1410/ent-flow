@@ -13,7 +13,7 @@ import { api } from '../../services/api.js'
 import { useClinic } from '../../context/ClinicContext.jsx'
 import useLoad from '../../hooks/useLoad.js'
 
-const LINE_NAMES = { 1: 'First line', 2: 'Second line', 3: 'Third line' }
+const LINE_NAMES = { 1: 'Plan', 2: 'Plan (old line 2)', 3: 'Plan (old line 3)' }
 const VITAL_FIELDS = [
   ['weightKg', 'Weight', 'kg'], ['heightCm', 'Height', 'cm'], ['bloodPressure', 'Blood pressure', 'mmHg'],
   ['pulse', 'Pulse', 'bpm'], ['temperatureC', 'Temperature', '°C'], ['spo2', 'SpO₂', '%'],
@@ -108,7 +108,6 @@ export default function VisitDetails({ onNavigate, user }) {
           )}
         </div>
 
-        <VitalsCard visit={visit} visits={visits} onSaved={visitLoad.reload} />
       </div>
     </div>
   )
@@ -169,61 +168,6 @@ function TestResults({ audiogram }) {
           </div>
         ))}
       </div>
-    </Card>
-  )
-}
-
-function VitalsCard({ visit, visits, onSaved }) {
-  const toast = useToast()
-  const [form, setForm] = useState({})
-  const [saving, setSaving] = useState(false)
-  useEffect(() => {
-    const v = visit.vitals || {}
-    setForm(Object.fromEntries(VITAL_FIELDS.map(([key]) => [key, v[key] !== undefined ? String(v[key]) : ''])))
-  }, [visit])
-
-  // Weight over time, oldest first
-  const weights = [...visits].reverse().filter((v) => v.vitals && v.vitals.weightKg)
-  const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }))
-
-  async function save() {
-    setSaving(true)
-    const vitals = {}
-    for (const [key] of VITAL_FIELDS) if (form[key] !== '') vitals[key] = key === 'bloodPressure' ? form[key] : Number(form[key])
-    try {
-      await api.patch(`/visits/${visit.id}`, { vitals })
-      toast.success('Vitals saved')
-      onSaved()
-    } catch (err) { toast.error(err) } finally { setSaving(false) }
-  }
-
-  return (
-    <Card tone="sky" style={{ width: 300, flex: 'none' }}>
-      <h3>Weight and vitals</h3>
-      <div className="mt">
-        {weights.length > 0
-          ? <BarChart values={weights.map((v) => v.vitals.weightKg)} labels={weights.map((v) => formatDate(v.visitDate).slice(3))} height={110} highlightLast />
-          : <p className="small">No weight recorded yet.</p>}
-      </div>
-      <div className="grid-2 mt">
-        {VITAL_FIELDS.map(([key, label, unit]) => (
-          <div key={key} className="card" style={{ padding: 10 }}>
-            <div className="small">{label}</div>
-            <b style={{ fontSize: 17 }}>{(visit.vitals || {})[key] ?? '—'}</b> <span className="small">{unit}</span>
-          </div>
-        ))}
-      </div>
-      <h3 className="mt">Record vitals</h3>
-      <div className="grid-2 mt">
-        {VITAL_FIELDS.map(([key, label, unit]) => (
-          <Field key={key} label={`${label} (${unit})`}>
-            {key === 'bloodPressure'
-              ? <Combo options={['110/70', '120/80', '130/85', '140/90', '150/95']} value={form[key] || ''} onChange={set(key)} />
-              : <input className="field" type="number" step="0.1" value={form[key] || ''} onChange={(e) => set(key)(e.target.value)} />}
-          </Field>
-        ))}
-      </div>
-      <button className="btn full mt" disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save vitals'}</button>
     </Card>
   )
 }

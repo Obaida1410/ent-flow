@@ -1,12 +1,13 @@
 // =========================================================
 // Patients.jsx
-// Find, add and edit patients (doctor, nurse, receptionist).
+// Find patients (doctor, nurse, receptionist). Only reception adds,
+// edits, books and archives (v2.6: the doctor and assistant only view).
 // Search covers name, phone, national id, file number and the
 // guardian of a child. What each role may do is also checked by
 // the backend.
 // =========================================================
 import { useEffect, useState } from 'react'
-import { Search, Plus, Pencil, CalendarPlus, FolderOpen, Archive } from 'lucide-react'
+import { Search, Plus, Pencil, CalendarPlus, FolderOpen, Archive, ArchiveRestore } from 'lucide-react'
 import { Card, Tag, Segmented } from '../../components/ui.jsx'
 import { Loading, ErrorBox, Empty, Modal, useToast } from '../../components/feedback.jsx'
 import { formatDate } from '../../components/clinical.jsx'
@@ -38,15 +39,26 @@ export default function Patients({ user, onNavigate }) {
     return () => clearTimeout(timer)
   }, [text])
 
-  const { data, loading, error, reload } = useLoad(() => api.get('/patients', { q: term, limit: 200 }), [term])
+  const [showArchived, setShowArchived] = useState(false)
+  const { data, loading, error, reload } = useLoad(() => api.get('/patients', { q: term, limit: 200, ...(showArchived ? { archived: 'only' } : {}) }), [term, showArchived])
 
-  const canEdit = ['doctor', 'receptionist'].includes(user.role)
+  const canEdit = user.role === 'receptionist'
   const canOpenRecord = ['doctor', 'nurse'].includes(user.role)
   const rows = (data || []).filter(FILTERS[filter])
 
   function openRecord(patient) {
     clinic.selectPatient(patient.id)
     onNavigate('record')
+  }
+
+  async function restore(patient) {
+    try {
+      await api.post(`/patients/${patient.id}/restore`)
+      toast.success(`${patient.fullName} restored`)
+      reload()
+    } catch (err) {
+      toast.error(err)
+    }
   }
 
   async function archive() {
@@ -76,7 +88,10 @@ export default function Patients({ user, onNavigate }) {
             <Search size={16} color="#64748b" />
             <input value={text} placeholder="Name, phone, national ID, file no. or guardian" onChange={(e) => setText(e.target.value)} autoFocus />
           </div>
-          <Segmented options={Object.keys(FILTERS)} value={filter} onChange={setFilter} />
+          <div className="row center" style={{ gap: 8 }}>
+            {canEdit && <button className={'btn small ' + (showArchived ? '' : 'outline')} onClick={() => setShowArchived(!showArchived)}><Archive size={13} /> {showArchived ? 'Showing archived' : 'Archived'}</button>}
+            <Segmented options={Object.keys(FILTERS)} value={filter} onChange={setFilter} />
+          </div>
         </div>
 
         {error && <div className="mt"><ErrorBox error={error} onRetry={reload} /></div>}
@@ -109,9 +124,10 @@ export default function Patients({ user, onNavigate }) {
                       <td style={cell}>
                         <div className="row" style={{ gap: 4, justifyContent: 'flex-end' }}>
                           {canOpenRecord && <button className="btn small" title="Open record" onClick={() => openRecord(p)}><FolderOpen size={13} /> Record</button>}
-                          {canEdit && <button className="btn small outline" title="Edit" onClick={() => setEditing(p)}><Pencil size={13} /></button>}
-                          {user.role !== 'nurse' && <button className="btn small outline" title="Book appointment" onClick={() => setBooking(p)}><CalendarPlus size={13} /></button>}
-                          {user.role === 'doctor' && <button className="btn small outline" title="Archive" onClick={() => setArchiving(p)}><Archive size={13} /></button>}
+                          {showArchived && canEdit && <button className="btn small" title="Restore" onClick={() => restore(p)}><ArchiveRestore size={13} /> Restore</button>}
+                          {!showArchived && canEdit && <button className="btn small outline" title="Edit" onClick={() => setEditing(p)}><Pencil size={13} /></button>}
+                          {!showArchived && canEdit && <button className="btn small outline" title="Book appointment" onClick={() => setBooking(p)}><CalendarPlus size={13} /></button>}
+                          {!showArchived && canEdit && <button className="btn small outline" title="Archive" onClick={() => setArchiving(p)}><Archive size={13} /></button>}
                         </div>
                       </td>
                     </tr>

@@ -7,10 +7,13 @@ const { cleanSheet } = require('../src/reference/sheetSchema')
 
 let api
 let doctor
+let reception
 before(async () => {
   createUser('core-doc', 'doctor')
+  createUser('core-desk', 'receptionist')
   api = await start()
   doctor = (await api.login('core-doc')).token
+  reception = (await api.login('core-desk')).token
 })
 after(() => api.close())
 
@@ -21,8 +24,10 @@ test('sheet: unknown fields are dropped and the smoking index is computed', () =
   assert.equal(clean.complaint, undefined, 'visit fields are not stored in the patient part')
 })
 
-test('patients: create, add an allergy and read it back', async () => {
-  const created = await api.call('POST', '/patients', { token: doctor, body: { fullName: 'Core Patient', dateOfBirth: '1990-01-01' } })
+test('patients: reception creates, the doctor cannot; allergy added and read back', async () => {
+  // v2.6: only reception (and the patient) register and edit patient details
+  assert.equal((await api.call('POST', '/patients', { token: doctor, body: { fullName: 'Not Allowed' } })).status, 403)
+  const created = await api.call('POST', '/patients', { token: reception, body: { fullName: 'Core Patient', dateOfBirth: '1990-01-01' } })
   assert.equal(created.status, 201)
   const allergy = await api.call('POST', `/patients/${created.body.id}/allergies`, { token: doctor, body: { type: 'Drug', substance: 'Penicillin', reaction: 'Rash' } })
   assert.equal(allergy.status, 201)

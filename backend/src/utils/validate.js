@@ -66,3 +66,37 @@ function pick(body, keys) {
 }
 
 module.exports = { text, oneOf, number, object, list, pick }
+
+// v2.6: Egyptian mobile number. Accepts +20 10 1234 5678, 0020..., 010 1234 5678,
+// 01012345678 (spaces / dashes ignored) and returns "+20 10 1234 5678".
+// Returns null when empty; throws when it is not a valid mobile number.
+function egyptMobile(value, label = 'Phone') {
+  if (value === undefined || value === null || String(value).trim() === '') return null
+  const digits = String(value).replace(/[\s\-().]/g, '')
+  const m = digits.match(/^(?:\+20|0020|20|0)?(1[0125]\d{8})$/)
+  if (!m) {
+    const { badRequest } = require('./errors')
+    throw badRequest(`${label}: enter an Egyptian mobile number, e.g. +20 10 1234 5678 or 010 1234 5678`)
+  }
+  const n = m[1]
+  return `+20 ${n.slice(0, 2)} ${n.slice(2, 6)} ${n.slice(6)}`
+}
+
+// v2.6: a person's full name: at least two names, letters only (Arabic or
+// Latin), each name 2+ letters; a long Latin name with no vowel is refused
+// (catches keyboard mashing such as "hgghfhgfdfdfd").
+function personName(value, label = 'Full name') {
+  const { badRequest } = require('./errors')
+  const text = String(value || '').trim().replace(/\s+/g, ' ')
+  if (!text) throw badRequest(`${label} is required`)
+  if (text.length > 120) throw badRequest(`${label} is too long`)
+  if (!/^[\p{L}][\p{L}\p{M}'.\- ]*$/u.test(text)) throw badRequest(`${label}: use letters only`)
+  const parts = text.split(' ').filter((p) => p.replace(/[.'\-]/g, '').length > 0)
+  if (parts.length < 2) throw badRequest(`${label}: enter at least a first and a last name`)
+  if (parts.some((p) => p.replace(/[.'\-]/g, '').length < 2 && !/^[\u0600-\u06FF]$/.test(p))) throw badRequest(`${label}: each name needs at least 2 letters`)
+  if (parts.some((p) => /^[a-z]+$/i.test(p) && p.length >= 4 && !/[aeiouy]/i.test(p))) throw badRequest(`${label} does not look like a real name`)
+  return text
+}
+
+module.exports.egyptMobile = egyptMobile
+module.exports.personName = personName

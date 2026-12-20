@@ -26,6 +26,7 @@ const config = {
   isProduction,
   port: number('PORT', 4000),
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+  trustProxy: /^\d+$/.test(process.env.TRUST_PROXY || '') ? Number(process.env.TRUST_PROXY) : (process.env.TRUST_PROXY || 'loopback'),
 
   paths: {
     root: ROOT,

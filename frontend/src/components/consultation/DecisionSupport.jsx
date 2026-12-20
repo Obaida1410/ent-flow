@@ -12,7 +12,7 @@ import { useToast } from '../feedback.jsx'
 import { api } from '../../services/api.js'
 
 function SourceBadge({ source }) {
-  return source && source.startsWith('AI') ? <span className="ai-badge"><Sparkles size={11} /> {source}</span> : <Tag>Rule</Tag>
+  return source && source.startsWith('AI') ? <span className="ai-badge"><Sparkles size={11} /> AI</span> : <Tag>Rule</Tag>
 }
 
 function Decision({ suggestion, onDecide, light = false }) {

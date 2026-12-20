@@ -34,9 +34,11 @@ test('creating an appointment writes APPOINTMENT_CREATE', async () => {
 test('appointments: double booking the same doctor is refused', async () => {
   const doctors = (await api.call('GET', '/doctors', { token: doctor })).body
   const startsAt = new Date(Date.now() + 2 * 86400000).toISOString()
-  const first = await api.call('POST', '/appointments', { token: doctor, body: { patientId, doctorId: doctors[0].id, startsAt } })
+  // v2.6: only reception books; the doctor gets 403
+  assert.equal((await api.call('POST', '/appointments', { token: doctor, body: { patientId, doctorId: doctors[0].id, startsAt } })).status, 403)
+  const first = await api.call('POST', '/appointments', { token: reception, body: { patientId, doctorId: doctors[0].id, startsAt } })
   assert.equal(first.status, 201)
-  const second = await api.call('POST', '/appointments', { token: doctor, body: { patientId: otherId, doctorId: doctors[0].id, startsAt } })
+  const second = await api.call('POST', '/appointments', { token: reception, body: { patientId: otherId, doctorId: doctors[0].id, startsAt } })
   assert.equal(second.status, 409)
 })
 

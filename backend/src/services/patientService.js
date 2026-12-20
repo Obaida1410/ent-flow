@@ -40,20 +40,18 @@ function toApi(row) {
 function cleanFields(body, { partial }) {
   const out = {}
   const has = (key) => Object.prototype.hasOwnProperty.call(body, key)
-  if (!partial || has('fullName')) out.full_name = v.text(body, 'fullName', { required: true, max: 120 })
+  if (!partial || has('fullName')) out.full_name = v.personName(body.fullName)
   if (has('sex')) out.sex = v.oneOf(body, 'sex', ['Male', 'Female'])
   if (has('dateOfBirth')) {
     const dob = v.text(body, 'dateOfBirth', { max: 10 })
     if (dob && (!isIsoDate(dob) || new Date(dob) > new Date())) throw badRequest('dateOfBirth must be a past date (yyyy-mm-dd)')
     out.date_of_birth = dob
   }
-  if (has('phone')) {
-    const phone = v.text(body, 'phone', { max: 30 })
-    if (phone && !/^\+?[0-9 ]{7,20}$/.test(phone)) throw badRequest('Phone number is not valid')
-    out.phone = phone
-  }
-  for (const key of ['nationalId', 'residence', 'maritalStatus', 'occupation', 'payer', 'language', 'bloodGroup', 'guardianName', 'guardianRelation',
-    'guardianPhone', 'guardianNationalId', 'guardianOccupation', 'guardianEducation', 'schoolGrade', 'birthHistory', 'vaccinationStatus', 'consentAt']) {
+  if (has('phone')) out.phone = v.egyptMobile(body.phone, 'Phone')
+  if (has('guardianPhone')) out.guardian_phone = v.egyptMobile(body.guardianPhone, 'Guardian phone')
+  if (has('guardianName') && body.guardianName) out.guardian_name = v.personName(body.guardianName, 'Guardian name')
+  for (const key of ['nationalId', 'residence', 'maritalStatus', 'occupation', 'payer', 'language', 'bloodGroup', 'guardianRelation',
+    'guardianNationalId', 'guardianOccupation', 'guardianEducation', 'schoolGrade', 'birthHistory', 'vaccinationStatus', 'consentAt']) {
     if (has(key)) out[FIELDS[key]] = v.text(body, key, { max: 200 })
   }
   if (has('notes')) out.notes = v.text(body, 'notes', { max: 2000 })
@@ -111,6 +109,14 @@ function archive(req, id) {
   return getById(id)
 }
 
+function restore(req, id) {
+  const row = getRow(id)
+  if (!row.archived_at) return toApi(row)
+  database.update('patients', id, { archived_at: null, updated_at: now() })
+  audit.record(req, { action: 'PATIENT_RESTORE', entityType: 'patient', entityId: id })
+  return getById(id)
+}
+
 function getRow(id) {
   const row = database.one('SELECT * FROM patients WHERE id = ?', id)
   if (!row) throw notFound('Patient')
@@ -123,7 +129,8 @@ function search(query = {}) {
   const term = (query.q || '').trim()
   const clauses = []
   const params = []
-  if (!query.includeArchived) clauses.push('archived_at IS NULL')
+  if (query.archived === 'only') clauses.push('archived_at IS NOT NULL')
+  else if (!query.includeArchived) clauses.push('archived_at IS NULL')
   if (term) {
     clauses.push('(full_name LIKE ? OR phone LIKE ? OR national_id = ? OR file_no LIKE ? OR id = ? OR guardian_name LIKE ? OR guardian_phone LIKE ?)')
     params.push(`%${term}%`, `%${term}%`, term, `%${term}%`, term.toUpperCase(), `%${term}%`, `%${term}%`)
@@ -233,6 +240,7 @@ function rememberOptions(body) {
 }
 
 module.exports = {
+  restore,
   toApi, create, update, archive, getById, getRow, search,
   listAllergies, addAllergy, removeAllergy, listMedications, addMedication, updateMedication, getHistory, saveHistory,
 }

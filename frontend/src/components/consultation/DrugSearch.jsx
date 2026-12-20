@@ -29,7 +29,8 @@ export function allergyMatch(drug, allergies = []) {
   return null
 }
 
-const SOURCE_COLORS = { 'Closest match': '', 'Clinic catalog': 'soft-blue', 'Used before': 'soft-green', openFDA: 'soft-amber', DrugBank: 'soft-amber' }
+const SOURCE_COLORS = {
+  'Egyptian brand': 'amber', 'Closest match': '', 'Clinic catalog': 'soft-blue', 'Used before': 'soft-green', openFDA: 'soft-amber', DrugBank: 'soft-amber' }
 
 export function DrugSearch({ onPick, allergies = [], placeholder = '+ Add medicine: search catalog, used before, openFDA' }) {
   const [text, setText] = useState('')
