@@ -39,8 +39,25 @@ function seed({ staff, patients, asDoctor, asReception, asNurse, localIso, dateO
   clinicService.createPrep(asDoctor, { patientId: karim.id, procedure: 'Septoplasty', surgeryDate: dateOnly(12), arrivalTime: '07:30' })
 
   // Stock and invoices for the overview
-  const stock = [['Ear specula, 4 mm', 12, 50, null], ['Nasal packing', 40, 10, dateOnly(9)], ['Saline 500 ml', 18, 20, null], ['Ear irrigation syringes', 9, 10, null], ['Tongue depressors', 400, 100, null]]
-  for (const [name, quantity, minimum, expires] of stock) database.insert('stock_items', { id: nextId('stock_items'), name, quantity, minimum, expires_at: expires, updated_at: now() })
+  // v2.6: stock with category, unit, place and unit price (EGP), plus the opening movement
+  // [name, quantity, minimum, expires, category, unit, location, unit price]
+  const stock = [
+    ['Ear specula, 4 mm', 12, 50, null, 'Instruments', 'pieces', 'Room 2, drawer 1', 15],
+    ['Nasal packing (Merocel)', 40, 10, dateOnly(9), 'Dressings', 'pieces', 'Store room, shelf B', 85],
+    ['Saline 500 ml', 18, 20, null, 'Consumables', 'bottles', 'Store room, shelf A', 25],
+    ['Ear irrigation syringes', 9, 10, null, 'Consumables', 'pieces', 'Room 1, cabinet', 40],
+    ['Tongue depressors', 400, 100, null, 'Consumables', 'pieces', 'Room 1, cabinet', 1],
+    ['Lidocaine 10% spray', 0, 2, dateOnly(200), 'Medicines', 'bottles', 'Medicine cupboard', 180],
+    ['Ciprofloxacin ear drops', 6, 4, dateOnly(-3), 'Medicines', 'bottles', 'Medicine cupboard', 45],
+    ['Audiometer headphone covers', 150, 50, null, 'Audiology', 'pieces', 'Audiology room', 3],
+    ['Examination gloves (M)', 8, 5, dateOnly(400), 'Consumables', 'boxes', 'Store room, shelf A', 120],
+    ['Silver nitrate sticks', 25, 10, dateOnly(22), 'Medicines', 'packs', 'Medicine cupboard', 95],
+  ]
+  for (const [name, quantity, minimum, expires, category, unit, location, price] of stock) {
+    const id = nextId('stock_items')
+    database.insert('stock_items', { id, name, quantity, minimum, expires_at: expires, category, unit, location, unit_price: price, updated_at: now() })
+    database.insert('stock_movements', { id: nextId('stock_movements'), item_id: id, change: quantity, reason: 'Restocked', quantity_after: quantity, note: 'Opening stock', user_id: staff.nurse.id, created_at: now() })
+  }
   const billed = [youssef, salma, omar, nour, karim, laila, ahmed]
   for (let m = 7; m >= 0; m--) {
     const count = 6 + ((m * 3) % 5)

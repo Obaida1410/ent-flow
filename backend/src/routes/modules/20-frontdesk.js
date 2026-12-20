@@ -11,6 +11,8 @@ const database = require('../../db/database')
 const appointmentService = require('../../services/appointmentService')
 const clinicService = require('../../services/clinicService')
 const documentService = require('../../services/documentService')
+const stockService = require('../../services/stockService')
+const frontDesk = require('../../services/frontDeskService')
 const surgeryPrep = require('../../reference/surgeryPrep')
 const { requirePermission: need } = require('../../middleware/auth')
 const { asyncRoute } = require('../../utils/errors')
@@ -21,9 +23,32 @@ const uploadFile = multer({ storage: multer.memoryStorage(), limits: { fileSize:
 // ---------- Appointments and queue ----------
 router.get('/appointments', need('appointments:read'), (req, res) => res.json(appointmentService.list(req.query)))
 router.post('/appointments', need('appointments:write'), (req, res) => res.status(201).json(appointmentService.create(req, req.body)))
+// v2.6: booking requests from the patient app (must stay before /appointments/:id)
+router.get('/appointments/requests', need('appointments:write'), (req, res) => res.json(frontDesk.bookingRequests()))
 router.get('/appointments/:id', need('appointments:read'), (req, res) => res.json(appointmentService.getById(req.params.id)))
 router.patch('/appointments/:id', need('appointments:write'), (req, res) => res.json(appointmentService.update(req, req.params.id, req.body)))
 router.get('/queue', need('appointments:read'), (req, res) => res.json(appointmentService.queue(req.query.date)))
+// v2.6: reception marks the intake as complete at the desk (the queue count goes up)
+router.post('/patients/:id/intake/desk', need('appointments:write'), (req, res) => res.status(201).json(clinicService.markIntakeAtDesk(req, req.params.id, req.body)))
+
+// ---------- v2.6: reception work lists ----------
+router.get('/urgent-requests', need('urgent:read'), (req, res) => res.json(frontDesk.listUrgent({ status: req.query.status || 'Open' })))
+router.post('/urgent-requests/:id/handle', need('urgent:write'), (req, res) => res.json(frontDesk.handleUrgent(req, req.params.id, req.body)))
+router.get('/reminders', need('reminders:write'), (req, res) => res.json(frontDesk.reminderList()))
+router.post('/appointments/:id/reminded', need('reminders:write'), (req, res) => res.json(frontDesk.markReminded(req, req.params.id)))
+router.post('/appointments/:id/insurance', need('billing:write'), (req, res) => res.json(frontDesk.setInsurance(req, req.params.id, req.body)))
+
+// ---------- Stock (assistant keeps it, admin sees prices and orders) ----------
+router.get('/stock', need('stock:read'), (req, res) => res.json(stockService.list(req.query)))
+router.get('/stock/alerts', need('stock:read'), (req, res) => res.json(stockService.alerts()))
+router.get('/stock/choices', need('stock:read'), (req, res) => res.json(stockService.choices()))
+router.post('/stock', need('stock:write'), (req, res) => res.status(201).json(stockService.create(req, req.body)))
+router.patch('/stock/:id', need('stock:write'), (req, res) => res.json(stockService.update(req, req.params.id, req.body)))
+router.post('/stock/purchase-orders', need('stock:order'), (req, res) => res.status(201).json(stockService.createPurchaseOrder(req, req.body)))
+router.get('/stock/purchase-orders', need('stock:read'), (req, res) => res.json(stockService.listPurchaseOrders()))
+router.patch('/stock/:id/price', need('stock:price'), (req, res) => res.json(stockService.setPrice(req, req.params.id, req.body)))
+router.get('/stock/:id/movements', need('stock:read'), (req, res) => res.json(stockService.movements(req.params.id)))
+router.post('/stock/:id/movements', need('stock:write'), (req, res) => res.json(stockService.move(req, req.params.id, req.body)))
 
 // ---------- Billing ----------
 router.get('/billing/ready', need('billing:write'), (req, res) => res.json(clinicService.readyForBilling()))
