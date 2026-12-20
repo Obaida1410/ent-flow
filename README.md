@@ -151,3 +151,5 @@ python docs/tools/screenshots.py . docs/build/screens     # app must be running 
 python docs/tools/build_docs.py
 ```
 (`docs/tools` needs `npm install` once for Mermaid; Python needs `playwright` and `pypdf`, and Microsoft Edge.)
+
+Frontend details (how to run it, folder structure, how pages are found): see [frontend/README.md](frontend/README.md).
