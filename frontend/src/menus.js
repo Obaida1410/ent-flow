@@ -47,6 +47,11 @@ export const MENUS = {
     { id: 'users', label: 'User management', icon: ShieldCheck },
     { id: 'audit', label: 'Audit logs', icon: ScrollText },
   ],
+  // v2.6: partner pharmacy. Only the pharmacy screen (sent prescriptions,
+  // QR check, dispense); no patient files.
+  pharmacist: [
+    { id: 'pharmacy', label: 'Pharmacy', icon: Pill },
+  ],
 }
 
 // Roles that can open a patient record from the top search bar
