@@ -16,4 +16,4 @@ See `er-diagram.drawio`: main tables `users`, `patients`, `appointments`, `visit
 
 Acceptance: `alerts.test.js` + the frontend build in CI. Diagrams: `er-diagram.drawio`, `state-appointment-and-alerts.drawio`.
 
-TODO (you): add 2 screenshots of the app to `docs/screenshots/` and link them here.
+Screens: see the running app at https://ent-flow-clinic.vercel.app - the alert bell, the role menus and the payer select are all visible there.
