@@ -7,108 +7,21 @@
 //
 // Every item cites its source. Sources are official society,
 // WHO, NIH or journal-society pages only (.org / .gov / .int / .md),
-// no commercial .com sites. Content reviewed on 24 Nov 2026; dates are
+// no commercial .com sites. The review date is stored in the JSON file; dates are
 // compared with today's date so items move from "Upcoming" to "Past".
 // =========================================================
 import { useState } from 'react'
 import { CalendarDays, MapPin, ExternalLink, Newspaper, BookOpen, FlaskConical, Globe2 } from 'lucide-react'
 import { Card, Tag, Segmented } from '../../components/ui.jsx'
+import entNews from '../../content/ent-news.json'
 
-export const REVIEWED_ON = '2026-11-24'
-
-// start / end: ISO dates. kind: congress | awareness | meeting
-export const CONFERENCES = [
-  {
-    title: 'COSM 2027: Combined Otolaryngology Spring Meetings', start: '2027-04-07', end: '2027-04-11',
-    place: 'Seattle Convention Center, Seattle, USA', kind: 'congress',
-    text: 'Joint spring meetings of the US otolaryngology subspecialty societies (otology, rhinology, laryngology, head & neck, paediatric ENT). AOS/ANS sessions run 9–11 April.',
-    source: 'https://cosm.md/', sourceName: 'cosm.md (official site)',
-  },
-  {
-    title: 'ERS-ISIAN-IRS 2027 (31st European Rhinologic Society congress)', start: '2027-06-20', end: '2027-06-23',
-    place: 'FIBES Conference Centre, Seville, Spain', kind: 'congress',
-    text: 'Joint congress of the European Rhinologic Society, ISIAN and the International Rhinologic Society.',
-    source: 'https://ceorlhns.org/news/members-news/249-ers-isian-irs-2027-seville-spain-20-23-june-2027', sourceName: 'Confederation of European ORL-HNS (ceorlhns.org)',
-  },
-  {
-    title: 'AAO-HNSF 2027 Annual Meeting & OTO EXPO', start: '2027-09-18', end: '2027-09-21',
-    place: 'New Orleans, USA', kind: 'congress',
-    text: 'Next annual meeting of the American Academy of Otolaryngology–Head and Neck Surgery Foundation.',
-    source: 'https://www.entnet.org/education/annual-meeting-webcasts/', sourceName: 'entnet.org (AAO-HNS)',
-  },
-  {
-    title: 'World Hearing Day 2027', start: '2027-03-03', end: '2027-03-03',
-    place: 'Worldwide (WHO campaign)', kind: 'awareness',
-    text: 'WHO has announced the 2027 theme "Hearing loss doesn\'t wait". Good moment for clinic hearing-screening events.',
-    source: 'https://www.who.int/campaigns/world-hearing-day', sourceName: 'who.int',
-  },
-  {
-    title: 'WHO World Hearing Forum: members and stakeholders meeting', start: '2026-11-17', end: '2026-11-18',
-    place: 'WHO (hybrid)', kind: 'meeting',
-    text: 'Annual meeting of the WHO World Hearing Forum on ear and hearing care advocacy.',
-    source: 'https://www.who.int/news-room/events/detail/2026/11/17/default-calendar/world-hearing-forum-members-and-stakeholders-meeting', sourceName: 'who.int',
-  },
-  {
-    title: 'AAO-HNSF 2026 Annual Meeting & OTO EXPO', start: '2026-10-17', end: '2026-10-20',
-    place: 'Los Angeles Convention Center, Los Angeles, USA', kind: 'congress',
-    text: 'Largest yearly otolaryngology meeting; recorded sessions are offered as Annual Meeting webcasts.',
-    source: 'https://www.entnet.org/events/annual-meeting/', sourceName: 'entnet.org (AAO-HNS)',
-  },
-  {
-    title: 'ERS Rhino Refresher 2026 (virtual course)', start: '2026-10-03', end: '2026-10-03',
-    place: 'Online', kind: 'meeting',
-    text: 'One-day virtual rhinology update course by the European Rhinologic Society.',
-    source: 'https://www.europeanrhinologicsociety.org/event/ers-rhino-refresher-2026/', sourceName: 'europeanrhinologicsociety.org',
-  },
-  {
-    title: 'IFOS 2026: 23rd World Congress of ORL-HNS', start: '2026-09-09', end: '2026-09-13',
-    place: 'Istanbul Congress Center, Istanbul, Türkiye', kind: 'congress',
-    text: 'The International Federation of ORL Societies world congress, held every four years.',
-    source: 'https://www.ifosistanbul2026.org/en/meeting-information', sourceName: 'ifosistanbul2026.org (official site)',
-  },
-]
-
-// type: guideline | public-health | research
-export const NEWS = [
-  {
-    date: '2026-10-12', type: 'guideline', title: 'AAO-HNSF Clinical Practice Guideline: Tinnitus (Update)',
-    text: 'Published as a supplement to Otolaryngology–Head and Neck Surgery. Recommends distinguishing bothersome from non-bothersome tinnitus and recommends against routine use of medicines, dietary supplements or repetitive transcranial magnetic stimulation for tinnitus.',
-    inSystem: 'Relevant to the diagnosis "Tinnitus (H93.1)" in the medical sheet.',
-    source: 'https://www.entnet.org/quality-practice/quality-products/clinical-practice-guidelines/cpg-tinnitus-update/', sourceName: 'entnet.org',
-  },
-  {
-    date: '2025-07-31', type: 'guideline', title: 'AAO-HNSF Clinical Practice Guideline: Adult Sinusitis (Update)',
-    text: 'Revises the 2015 guideline; covers diagnosis, antibiotic use, watchful waiting and biologics. A separate 2025 guideline covers surgical management of chronic rhinosinusitis.',
-    inSystem: 'ENT Flow\'s rhinosinusitis treatment template now cites this 2025 update (watchful waiting first for most adults).',
-    source: 'https://bulletin.entnet.org/article/new-cpg-adult-sinusitis-update/', sourceName: 'bulletin.entnet.org',
-  },
-  {
-    date: '2026-11-01', dateLabel: 'In development', type: 'guideline', title: 'AAO-HNSF guidelines in development',
-    text: 'Snoring; surgical antibiotic prophylaxis in otolaryngology; adult tracheostomy; vocal fold paralysis; evaluation of neck mass in children; vestibular migraine.',
-    source: 'https://www.entnet.org/quality-practice/quality-products/clinical-practice-guidelines/', sourceName: 'entnet.org',
-  },
-  {
-    date: '2026-03-03', type: 'public-health', title: 'World Hearing Day 2026: hearing care for all children',
-    text: 'WHO theme "From communities to classrooms: hearing care for all children": prevent avoidable childhood hearing loss and identify ear and hearing problems early.',
-    inSystem: 'Matches the child profiles and kids mode in the patient app.',
-    source: 'https://www.who.int/news/item/03-03-2026-who-highlights-the-importance-of-addressing-childhood-hearing-loss', sourceName: 'who.int',
-  },
-  {
-    date: '2026-10-23', type: 'research', title: 'NIDCD asks for ideas for its 2028–2032 strategic plan',
-    text: 'Request for information on new and emerging research areas in hearing, balance and communication; responses due 11 December 2026.',
-    source: 'https://grants.nih.gov/grants/guide/notice-files/NOT-DC-26-008.html', sourceName: 'grants.nih.gov',
-  },
-  {
-    date: '2026-02-01', type: 'research', title: 'NIDCD invests in large-scale hearing and balance data (EarBase)',
-    text: 'EarBase links temporal-bone donor resources with high-resolution imaging and clinical metadata for basic and translational research.',
-    source: 'https://www.nidcd.nih.gov/about/nidcd-director-message/driving-large-scale-hearing-and-balance-research-through-data-science-investments-and-update', sourceName: 'nidcd.nih.gov',
-  },
-  {
-    date: '2026-07-01', type: 'research', title: 'HEARS Maryland trial: community hearing care for older adults',
-    text: 'Johns Hopkins trial (NIDCD collaborator) testing an affordable peer-mentor hearing-care programme for older adults.',
-    source: 'https://clinicaltrials.gov/study/NCT07699146', sourceName: 'clinicaltrials.gov',
-  },
-]
+// The conferences and news live in src/content/ent-news.json, so they can be
+// updated without changing this code (#24). Each item keeps its source link.
+//   conferences: start / end are ISO dates; kind: congress | awareness | meeting
+//   news: type is guideline | public-health | research
+export const REVIEWED_ON = entNews.reviewedOn
+export const CONFERENCES = entNews.conferences
+export const NEWS = entNews.news
 
 const TYPE_INFO = {
   guideline: { label: 'Guideline', icon: BookOpen, color: 'soft-blue' },
