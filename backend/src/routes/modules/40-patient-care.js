@@ -43,7 +43,7 @@ router.get('/patients/:id/record', need('history:read'), (req, res) => {
 
 // ---------- Follow-up programs ----------
 router.get('/followups', need('followups:read'), (req, res) => res.json(followupService.list(req.query)))
-router.post('/followups', need('followups:write'), (req, res) => res.status(201).json(followupService.create(req, req.body)))
+router.post('/followups', need('followups:create'), (req, res) => res.status(201).json(followupService.create(req, req.body)))
 router.post('/followups/:id/acknowledge', need('followups:write'), (req, res) => res.json(followupService.acknowledge(req, req.params.id)))
 router.get('/followups/:id/checkins', need('followups:read'), (req, res) => {
   res.json(database.all('SELECT * FROM checkins WHERE followup_id = ? ORDER BY created_at DESC LIMIT 30', req.params.id).map((c) => ({ ...c, reasons: database.parseJson(c.reasons, []) })))

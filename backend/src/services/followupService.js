@@ -128,19 +128,26 @@ function acknowledge(req, id) {
   return toApi(getRow(id))
 }
 
+// Red / amber count only alerts nobody has acknowledged yet (v2.6)
 function counts() {
   const all = list()
-  return { red: all.filter((f) => f.level === 'Red').length, amber: all.filter((f) => f.level === 'Amber').length, green: all.filter((f) => f.level === 'Green').length }
+  const open = all.filter((f) => !f.acknowledgedAt)
+  return {
+    red: open.filter((f) => f.level === 'Red').length, amber: open.filter((f) => f.level === 'Amber').length,
+    green: all.filter((f) => f.level === 'Green').length, acknowledged: all.filter((f) => f.acknowledgedAt && f.level !== 'Green').length,
+  }
 }
 
-// "I suddenly lost my hearing" button in the patient app
+// "Urgent request" in the patient app: the patient picks a reason from
+// the list (options.urgentReason) or writes it in their own words.
 function urgentRequest(req, patientId, body) {
   const patient = patientService.getRow(patientId)
-  const text = v.text(body, 'text', { max: 500 }) || 'Sudden hearing loss reported from the patient app'
+  const text = v.text(body, 'text', { required: true, max: 500 })
+  const requestId = require('./frontDeskService').createUrgent(req, patientId, text)
   notifications.send({ role: 'receptionist', level: 'red', title: 'Urgent request from patient app', body: `${patient.full_name} (${patient.phone || patient.guardian_phone || 'no phone'}): ${text}. Book a fast-track slot.`, linkPage: 'queue', entityId: patientId })
-  notifications.send({ role: 'doctor', level: 'red', title: 'Urgent: sudden hearing loss', body: `${patient.full_name}: ${text}`, linkPage: 'queue', entityId: patientId })
-  audit.record(req, { action: 'URGENT_REQUEST', entityType: 'patient', entityId: patientId })
-  return { sent: true }
+  notifications.send({ role: 'doctor', level: 'red', title: `Urgent request: ${text.slice(0, 60)}`, body: `${patient.full_name}: ${text}`, linkPage: 'queue', entityId: patientId })
+  audit.record(req, { action: 'URGENT_REQUEST', entityType: 'patient', entityId: patientId, metadata: { requestId } })
+  return { sent: true, requestId }
 }
 
 module.exports = { assess, list, create, submitCheckin, acknowledge, counts, urgentRequest, BLEEDING, FLUIDS }

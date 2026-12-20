@@ -48,7 +48,6 @@ export default function DailyCheckin({ lang, current, reload, kids = false }) {
   const followup = current.followups[0]
 
   // Answers are stored as positions in the option lists, so they stay the same when the language changes
-  const [pain, setPain] = useState(kids ? 2 : 3)
   const [bleeding, setBleeding] = useState(0)
   const [fluids, setFluids] = useState(0)
   const [temperature, setTemperature] = useState('')
@@ -62,7 +61,7 @@ export default function DailyCheckin({ lang, current, reload, kids = false }) {
     setSending(true)
     try {
       const answer = await api.post(`/me/patients/${current.patient.id}/checkins/${followup.id}`, {
-        pain, bleeding: BLEEDING[bleeding], fluids: FLUIDS[fluids],
+        bleeding: BLEEDING[bleeding], fluids: FLUIDS[fluids],
         temperature: temperature === '' ? null : Number(temperature.replace(',', '.')), note: note.trim() || null,
       })
       setResult(answer)
@@ -82,30 +81,6 @@ export default function DailyCheckin({ lang, current, reload, kids = false }) {
           <h1>{t.title}</h1>
           <p className="muted" style={{ marginTop: 4 }}>{t.sub(followup)}</p>
         </div>
-
-        {kids ? (
-          <>
-            {/* Face scale: each face = 2 points on the 0-10 pain score sent to the clinic */}
-            <b>{t.kidsPain}</b>
-            <div className="kids-faces">
-              {t.faces.map((label, i) => (
-                <button key={i} className={'kids-face' + (pain === i * 2 ? ' on' : '')} onClick={() => setPain(i * 2)} aria-label={`${label} (${i * 2}/10)`}>
-                  <Face level={i} />
-                  <span>{label}</span>
-                </button>
-              ))}
-            </div>
-          </>
-        ) : (
-          <>
-            <b>{t.pain}</b>
-            <div className="row" style={{ gap: 6 }}>
-              {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
-                <button key={n} className={'choice' + (n === pain ? ' on' : '')} onClick={() => setPain(n)}>{n}</button>
-              ))}
-            </div>
-          </>
-        )}
 
         <b>{t.bleeding}</b>
         <div className="row" style={{ gap: 8 }}>

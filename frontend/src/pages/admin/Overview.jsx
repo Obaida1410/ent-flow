@@ -6,12 +6,14 @@
 // =========================================================
 import { Card, Tag, statusColor } from '../../components/ui.jsx'
 import { BarChart } from '../../components/Charts.jsx'
-import { Loading, ErrorBox, Empty } from '../../components/feedback.jsx'
+import { useState } from 'react'
+import { Loading, ErrorBox, Empty, useToast } from '../../components/feedback.jsx'
 import { api } from '../../services/api.js'
 import useLoad from '../../hooks/useLoad.js'
+import { ClinicHoursCard, SupplierCard, PurchaseOrderButton } from './AdminCards.jsx'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const ROLE_NAMES = { doctor: 'Doctors', receptionist: 'Receptionists', nurse: 'Nurses / audiologists', patient: 'Patients / parents', admin: 'Administrators' }
+const ROLE_NAMES = { doctor: 'Doctors', receptionist: 'Receptionists', nurse: 'Nurses / audiologists', patient: 'Patients / parents', admin: 'Administrators', pharmacist: 'Partner pharmacists' }
 
 // "+8 %" or "-3 %"; nothing when there is no previous month to compare with
 function Change({ pct }) {
@@ -61,18 +63,9 @@ export default function Overview() {
         </Card>
 
         <div className="col" style={{ width: 380 }}>
-          <Card>
-            <h3 style={{ marginBottom: 10 }}>Stock alerts</h3>
-            {data.stockAlerts.length === 0 && <Empty text="All stock is above its minimum" />}
-            <div className="col" style={{ gap: 8 }}>
-              {data.stockAlerts.map((s) => (
-                <div key={s.item} className="list-item">
-                  <div className="grow"><b style={{ fontSize: 13 }}>{s.item}</b><div className="small">{s.detail}</div></div>
-                  <Tag color={statusColor(s.level)}>{s.level}</Tag>
-                </div>
-              ))}
-            </div>
-          </Card>
+          <StockAlertsCard currency={currency} />
+          <ClinicHoursCard />
+          <SupplierCard />
 
           <Card>
             <h3 style={{ marginBottom: 10 }}>Accounts by role</h3>
@@ -89,5 +82,62 @@ export default function Overview() {
         </div>
       </div>
     </div>
+  )
+}
+
+// Stock alerts with prices (v2.6). The assistant manages the stock; the
+// administrator sees what needs ordering and what it will cost, and can
+// correct the price per unit (PATCH /api/stock/:id/price).
+function StockAlertsCard({ currency = 'EGP' }) {
+  const toast = useToast()
+  const alerts = useLoad(() => api.get('/stock/alerts'), [])
+  const [editing, setEditing] = useState(null)
+  const [price, setPrice] = useState('')
+  const money = (n) => `${currency} ${Number(n || 0).toLocaleString('en-GB', { maximumFractionDigits: 2 })}`
+
+  async function savePrice(item) {
+    try {
+      await api.patch(`/stock/${item.id}/price`, { unitPrice: Number(price) })
+      toast.success(`Price saved for ${item.name}`)
+      setEditing(null)
+      alerts.reload()
+    } catch (err) { toast.error(err) }
+  }
+
+  const data = alerts.data
+  return (
+    <Card>
+      <div className="row between center" style={{ marginBottom: 10 }}>
+        <h3>Stock alerts</h3>
+        {data && data.orderTotal > 0 && <Tag color="blue">Order total {money(data.orderTotal)}</Tag>}
+      </div>
+      {data && data.items.some((i) => i.suggestedOrder > 0) && <div className="mb"><PurchaseOrderButton currency={currency} onDone={alerts.reload} /></div>}
+      {alerts.error && <ErrorBox error={alerts.error} onRetry={alerts.reload} />}
+      {data && data.items.length === 0 && <Empty text="All stock is above its minimum" />}
+      <div className="col" style={{ gap: 8 }}>
+        {data && data.items.map((s) => (
+          <div key={s.id} className="list-item" style={{ alignItems: 'flex-start' }}>
+            <div className="grow">
+              <b style={{ fontSize: 13 }}>{s.name}</b>
+              <div className="small">{s.detail}</div>
+              {editing === s.id ? (
+                <div className="row center mt" style={{ gap: 6 }}>
+                  <input className="field" style={{ width: 110 }} type="number" min="0" step="0.5" value={price} onChange={(e) => setPrice(e.target.value)} autoFocus />
+                  <span className="small">{currency} / {s.unit.replace(/s$/, '')}</span>
+                  <button className="btn small" disabled={price === ''} onClick={() => savePrice(s)}>Save</button>
+                  <button className="btn small outline" onClick={() => setEditing(null)}>Cancel</button>
+                </div>
+              ) : (
+                <div className="small" style={{ marginTop: 3 }}>
+                  {s.unitPrice != null ? <>Price {money(s.unitPrice)} each{s.suggestedOrder > 0 && <> · order {s.suggestedOrder}: <b>{money(s.orderCost)}</b></>}</> : 'No price yet'}
+                  {' '}<button className="link-btn" onClick={() => { setEditing(s.id); setPrice(s.unitPrice != null ? String(s.unitPrice) : '') }}>{s.unitPrice != null ? 'Change price' : 'Set price'}</button>
+                </div>
+              )}
+            </div>
+            <Tag color={statusColor(s.level)}>{s.level}</Tag>
+          </div>
+        ))}
+      </div>
+    </Card>
   )
 }
