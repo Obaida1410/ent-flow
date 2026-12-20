@@ -15,12 +15,16 @@ import { Face, Confetti, ThroatBuddy } from '../../components/kids/KidsArt.jsx'
 const BLEEDING = ['None', 'Streaks', 'Fresh blood']
 const FLUIDS = ['Yes', 'With difficulty', 'Cannot']
 
+// Same range as the backend check in followupService.js (#39)
+const TEMP_MIN = 34
+const TEMP_MAX = 43
+
 const TEXT = {
   en: {
     day: (f) => `Day ${f.day} of ${f.daysTotal}`, title: 'Daily check-in', sub: (f) => `${f.program}. About 1 minute.`,
     pain: 'Pain today', bleeding: 'Any bleeding?', bleedOptions: ['None', 'Streaks', 'Fresh blood'],
     fluids: 'Can you drink fluids?', fluidOptions: ['Yes', 'With difficulty', 'Cannot'],
-    temp: 'Temperature (°C)', note: 'Anything else? Type here', send: 'Send check-in', sending: 'Sending…',
+    temp: 'Temperature (°C)', tempHint: `Between ${TEMP_MIN} and ${TEMP_MAX} °C`, tempError: `Enter a temperature between ${TEMP_MIN} and ${TEMP_MAX} °C.`, note: 'Anything else? Type here', send: 'Send check-in', sending: 'Sending…',
     red: 'Call the clinic now', redSub: 'Your doctor has been alerted.', amber: 'The clinic will review your answers today.', green: 'Thank you. Your answers are within normal recovery.',
     emergency: 'Emergency: go to the nearest emergency department or call 123',
     progress: 'Your recovery', progressSub: (f) => `${f.day} of ${f.daysTotal} days done`, waiting: 'Send your answers to see the result here.',
@@ -32,7 +36,7 @@ const TEXT = {
     day: (f) => `اليوم ${f.day} من ${f.daysTotal}`, title: 'المتابعة اليومية', sub: (f) => `${f.program}. دقيقة واحدة تقريباً.`,
     pain: 'مستوى الألم اليوم', bleeding: 'هل يوجد نزيف؟', bleedOptions: ['لا يوجد', 'خيوط دم', 'دم أحمر جديد'],
     fluids: 'هل تستطيع شرب السوائل؟', fluidOptions: ['نعم', 'بصعوبة', 'لا أستطيع'],
-    temp: 'درجة الحرارة', note: 'أي شيء آخر؟ اكتب هنا', send: 'إرسال المتابعة', sending: 'جارٍ الإرسال…',
+    temp: 'درجة الحرارة', tempHint: `بين ${TEMP_MIN} و ${TEMP_MAX} درجة`, tempError: `أدخل درجة حرارة بين ${TEMP_MIN} و ${TEMP_MAX} درجة.`, note: 'أي شيء آخر؟ اكتب هنا', send: 'إرسال المتابعة', sending: 'جارٍ الإرسال…',
     red: 'اتصل بالعيادة الآن', redSub: 'تم تنبيه طبيبك.', amber: 'ستراجع العيادة إجاباتك اليوم.', green: 'شكراً. إجاباتك ضمن التعافي الطبيعي.',
     emergency: 'في حالة الطوارئ توجّه لأقرب قسم طوارئ أو اتصل بالإسعاف 123',
     progress: 'تعافيك', progressSub: (f) => `اكتمل ${f.day} من ${f.daysTotal} يوماً`, waiting: 'أرسل إجاباتك لترى النتيجة هنا.',
@@ -51,6 +55,7 @@ export default function DailyCheckin({ lang, current, reload, kids = false }) {
   const [bleeding, setBleeding] = useState(0)
   const [fluids, setFluids] = useState(0)
   const [temperature, setTemperature] = useState('')
+  const [tempInvalid, setTempInvalid] = useState(false)
   const [note, setNote] = useState('')
   const [result, setResult] = useState(null)
   const [sending, setSending] = useState(false)
@@ -58,11 +63,17 @@ export default function DailyCheckin({ lang, current, reload, kids = false }) {
   if (!followup) return <Empty text={t.none} />
 
   async function send() {
+    // Check the temperature here first, so the parent sees the problem before sending
+    const temp = temperature.trim() === '' ? null : Number(temperature.replace(',', '.'))
+    if (temp !== null && (Number.isNaN(temp) || temp < TEMP_MIN || temp > TEMP_MAX)) {
+      setTempInvalid(true)
+      return
+    }
     setSending(true)
     try {
       const answer = await api.post(`/me/patients/${current.patient.id}/checkins/${followup.id}`, {
         bleeding: BLEEDING[bleeding], fluids: FLUIDS[fluids],
-        temperature: temperature === '' ? null : Number(temperature.replace(',', '.')), note: note.trim() || null,
+        temperature: temp, note: note.trim() || null,
       })
       setResult(answer)
       reload()
@@ -99,7 +110,8 @@ export default function DailyCheckin({ lang, current, reload, kids = false }) {
         <div className="grid-2">
           <div>
             <label className="label">{t.temp}</label>
-            <input className="field" inputMode="decimal" value={temperature} placeholder="37.0" onChange={(e) => setTemperature(e.target.value)} dir="ltr" />
+            <input className="field" inputMode="decimal" value={temperature} placeholder="37.0" aria-invalid={tempInvalid} onChange={(e) => { setTemperature(e.target.value); setTempInvalid(false) }} dir="ltr" />
+            <div className="small" style={tempInvalid ? { color: 'var(--red, #c0392b)' } : undefined}>{tempInvalid ? t.tempError : t.tempHint}</div>
           </div>
           <div>
             <label className="label">&nbsp;</label>
