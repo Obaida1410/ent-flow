@@ -110,10 +110,12 @@ function toApi(row) {
   return {
     id: row.id, patientId: row.patient_id, visitId: row.visit_id, doctorId: row.doctor_id, doctorName: row.doctor_name, patientName: row.patient_name,
     issuedAt: row.issued_at, weightKg: row.weight_kg, advice: database.parseJson(row.advice, []), status: row.status, items,
+    verifyToken: row.verify_token, sentTo: row.sent_name || null, sentAt: row.sent_at || null,
+    dispensedAt: row.dispensed_at || null, dispensedBy: row.dispensed_by || null, dispensedPharmacy: row.dispensed_pharmacy || null,
   }
 }
 
-const SELECT = 'SELECT r.*, u.full_name AS doctor_name, p.full_name AS patient_name FROM prescriptions r LEFT JOIN users u ON u.id = r.doctor_id JOIN patients p ON p.id = r.patient_id'
+const SELECT = 'SELECT r.*, u.full_name AS doctor_name, p.full_name AS patient_name, COALESCE(s.title, s.full_name) AS sent_name FROM prescriptions r LEFT JOIN users u ON u.id = r.doctor_id JOIN patients p ON p.id = r.patient_id LEFT JOIN users s ON s.id = r.sent_to_user'
 
 function getById(id) {
   const row = database.one(`${SELECT} WHERE r.id = ?`, id)
@@ -149,6 +151,7 @@ function create(req, body) {
   const row = {
     id: nextId('prescriptions'), patient_id: patientId, visit_id: v.text(body, 'visitId', { max: 20 }), doctor_id: req.user.id,
     issued_at: now(), weight_kg: weightKg, advice, status: 'Active', created_at: now(), updated_at: now(),
+    verify_token: require('./pharmacyService').newToken(),
   }
   database.transaction(() => {
     database.insert('prescriptions', row)

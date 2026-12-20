@@ -46,6 +46,37 @@ function Sidebar({ menu, activePage, onNavigate, onLogout, labels }) {
   )
 }
 
+// Follow-up red / amber flags go to the on-demand Alerts list (doctor and
+// assistant). The id includes the latest check-in, so a new bad answer
+// raises a new alert even after the previous one was dismissed.
+function FollowupAlerts() {
+  const { raise } = useAlerts()
+  useEffect(() => {
+    let alive = true
+    async function load() {
+      try {
+        const list = await api.get('/followups')
+        if (!alive) return
+        for (const f of list) {
+          if (!['Red', 'Amber'].includes(f.level) || f.acknowledgedAt) continue
+          raise({
+            id: `followup-${f.id}-${(f.lastCheckin && f.lastCheckin.createdAt) || f.level}`,
+            level: f.level === 'Red' ? 'red' : 'amber',
+            title: `${f.level} follow-up: ${f.patientName}`,
+            text: `${f.program}, day ${f.day} of ${f.daysTotal}. ${f.reason || ''}`.trim(),
+            page: 'followup',
+          })
+        }
+      } catch { /* no access or offline: nothing to raise */ }
+    }
+    load()
+    const timer = setInterval(load, POLL_MS)
+    return () => { alive = false; clearInterval(timer) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return null
+}
+
 // Bell with the list of notifications from the backend
 function NotificationBell({ onNavigate, canOpen }) {
   const { raise } = useAlerts()
@@ -160,6 +191,7 @@ export default function AppShell({
           <div className="grow" />
           {topbarExtra}
           {user.role !== 'patient' && <AlertsButton />}
+          {['doctor', 'nurse'].includes(user.role) && <FollowupAlerts />}
           <NotificationBell onNavigate={onNavigate} canOpen={canOpen} />
           <UserMenu user={user} onLogout={onLogout} labels={labels} />
         </div>

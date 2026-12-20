@@ -42,7 +42,7 @@ const NOTE_FIELDS = ['Complaint', 'History', 'Ear exam', 'Nose, throat', 'Assess
 const NOTE_PHRASES = { Complaint: 'complaint', History: 'hpiPhrases', 'Ear exam': 'earOthers', 'Nose, throat': 'septum', Assessment: 'diagnosis', Plan: 'treatment' }
 // Which note field each exam area writes into
 const NOTE_FIELD_FOR_REGION = { ear: 'Ear exam', nose: 'Nose, throat', throat: 'Nose, throat' }
-const SECTION_TITLES = ['Complaint', 'Examination: Ear', 'Vestibular assessment', 'Nose', 'Oropharynx', 'Larynx & head & neck', 'Investigations', 'Treatment, follow-up and diagnosis', 'Later visits']
+const SECTION_TITLES = ['Complaint', 'Examination: Ear', 'Vestibular assessment', 'Nose', 'Oropharynx', 'Larynx & head & neck', 'Investigations', 'Treatment, follow-up and diagnosis']
 
 export default function Consultation({ onNavigate }) {
   const clinic = useClinic()
@@ -265,7 +265,7 @@ function VisitWorkspace({ visitId, record, reloadRecord, onNavigate }) {
       </div>
 
       {/* Live decision support beside every step (hidden on the full Decision support tab) */}
-      {tab !== 'Decision support' && (
+      {tab !== 'Decision support' && tab !== 'Summary' && (
         <LiveSupport
           visitId={visit.id}
           sheet={sheet}

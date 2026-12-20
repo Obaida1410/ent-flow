@@ -6,7 +6,7 @@
 // that also accepts typed values.
 //
 //   <SheetForm part="patient" value={data} onChange={setData} />   personal, past, family history
-//   <SheetForm part="visit" value={sheet} onChange={setSheet} />   complaint ... 3rd visit
+//   <SheetForm part="visit" value={sheet} onChange={setSheet} />   complaint ... diagnosis
 // =========================================================
 import { useEffect, useState } from 'react'
 import { api } from '../services/api.js'

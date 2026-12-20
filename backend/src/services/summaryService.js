@@ -84,7 +84,7 @@ async function generate(req, { kind, patientId, visitId = null }) {
   if (ai.isEnabled()) {
     const result = await ai.complete({ system: SYSTEM, content: `${INSTRUCTIONS[kind]}\n\n<record>\n${context.text}\n</record>`, maxTokens: 2000 })
     content = result.text
-    source = `AI: ${result.model}`
+    source = 'AI'
   } else {
     content = templateSummary(kind, context)
     source = 'Template (AI not configured)'

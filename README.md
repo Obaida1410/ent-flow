@@ -1,6 +1,9 @@
 # ENT Flow
 
 ![CI](https://github.com/Obaida1410/ent-flow/actions/workflows/ci.yml/badge.svg)
+![Deploy](https://github.com/Obaida1410/ent-flow/actions/workflows/deploy.yml/badge.svg)
+
+**Live demo:** https://ent-flow-clinic.vercel.app (frontend on Vercel, API on Railway). Demo logins are given to the examiners privately.
 
 
 
@@ -10,6 +13,15 @@ A clinic management system for an ear, nose and throat (ENT) clinic.
 - **Backend:** Node.js 22 + Express (`backend/`)
 - **Database:** SQLite through Node's built-in `node:sqlite` (`backend/data/ent-flow.db`), with migrations
 - **Documentation:** `docs/ENT-Flow-Technical-Documentation.pdf` (architecture, API, UML, ERD, tests, references)
+
+## What's new (v2.6)
+
+- Roles tightened: reception registers patients and books; doctors read. New **pharmacist** role
+- Stock with prices, movements and purchase orders; insurance approvals; appointment reminders
+- Pharmacy link: QR code on each prescription, FHIR export, pharmacist inbox and dispensing
+- Patient app: online booking, cancel, profile; follow-up alert fixes
+- Persistent alerts (state saved per user), clinic hours and supplier settings
+- Continuous deployment: `.github/workflows/deploy.yml` deploys main to Railway + Vercel (see `DEPLOY.md`)
 
 ## What's new (v2.1)
 

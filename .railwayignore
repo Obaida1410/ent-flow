@@ -1,0 +1,9 @@
+docs/
+.claude/
+node_modules/
+frontend/dist/
+backend/data/
+backend/uploads/
+backend/.env
+*.zip
+*.log

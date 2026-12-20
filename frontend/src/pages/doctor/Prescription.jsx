@@ -13,6 +13,7 @@ import { Card, Tag, Segmented } from '../../components/ui.jsx'
 import { Combo, MultiCombo } from '../../components/fields.jsx'
 import { Loading, ErrorBox, useToast } from '../../components/feedback.jsx'
 import { NeedPatient, AllergyTags, formatDate } from '../../components/clinical.jsx'
+import RxQr, { FhirButton } from '../../components/RxQr.jsx'
 import { DrugSearch } from '../../components/consultation/DrugSearch.jsx'
 import { useClinic } from '../../context/ClinicContext.jsx'
 import { api } from '../../services/api.js'
@@ -37,7 +38,8 @@ function PrescriptionEditor({ record, visitId, onSaved }) {
   const { patient, allergies, medications, history, prescriptions } = record
   const [lines, setLines] = useState([])
   const [advice, setAdvice] = useState([])
-  const [weight, setWeight] = useState(patient.weightKg ? String(patient.weightKg) : '')
+  // Weight is recorded by the assistant (vitals); it is used for child doses
+  const weight = patient.weightKg ? String(patient.weightKg) : ''
   const [check, setCheck] = useState(null)
   const [saving, setSaving] = useState(false)
   const [printing, setPrinting] = useState(null)   // the prescription shown in the printable view
@@ -105,9 +107,8 @@ function PrescriptionEditor({ record, visitId, onSaved }) {
           <Card tone="sky">
             <div style={{ fontSize: 18, fontWeight: 600 }}>{patient.fullName}</div>
             <div className="small">{patient.sex || '—'}, {patient.age ?? '?'} y{patient.isChild ? ' · child' : ''}</div>
-            <label className="label mt">Weight in kg {patient.isChild ? '(required for children)' : '(optional)'}</label>
-            <input className="field" type="number" min="0.5" step="0.1" value={weight} onChange={(e) => setWeight(e.target.value)} />
             <div className="row wrap mt" style={{ gap: 6 }}><AllergyTags allergies={allergies} /></div>
+            {patient.isChild && !weight && <VitalsRequest patientId={patient.id} />}
           </Card>
 
           <Card>
@@ -245,12 +246,33 @@ function SafetyPanel({ check, blocking }) {
   )
 }
 
-// Printable prescription. Clean page, no signature line.
+// A child needs a weight before the prescription can be saved; the assistant records it
+function VitalsRequest({ patientId }) {
+  const toast = useToast()
+  const [sent, setSent] = useState(false)
+  async function ask() {
+    try {
+      await api.post(`/patients/${patientId}/vitals-request`, { reason: 'Weight is needed for the child\'s prescription' })
+      setSent(true)
+      toast.success('The assistant has been asked to record the weight')
+    } catch (err) { toast.error(err) }
+  }
+  return (
+    <div className="state warn mt col" style={{ gap: 6, alignItems: 'flex-start' }}>
+      <span>No weight recorded. A child's prescription needs it.</span>
+      <button className="btn small" disabled={sent} onClick={ask}>{sent ? 'Assistant asked' : 'Ask assistant to record vitals'}</button>
+    </div>
+  )
+}
+
+// Printable prescription. Clean page, no signature line. Saved ones carry
+// the pharmacy QR code (any pharmacy can check and dispense it).
 function PrintView({ prescription, patient, onClose }) {
   return (
     <div className="col">
       <div className="row no-print" style={{ justifyContent: 'flex-end' }}>
         <button className="btn outline" onClick={onClose}>Back</button>
+        {!prescription.draft && prescription.id && <FhirButton prescriptionId={prescription.id} />}
         <button className="btn" onClick={() => window.print()}><Printer size={14} /> Print</button>
       </div>
       <Card style={{ maxWidth: 760, width: '100%', alignSelf: 'center', padding: 36, lineHeight: 1.6 }}>
@@ -280,6 +302,7 @@ function PrintView({ prescription, patient, onClose }) {
             </div>
           )}
           {prescription.doctorName && <p className="small" style={{ marginTop: 20 }}>Prescribed by {prescription.doctorName}</p>}
+          {!prescription.draft && <RxQr prescription={prescription} />}
         </div>
       </Card>
     </div>

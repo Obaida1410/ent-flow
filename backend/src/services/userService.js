@@ -149,19 +149,20 @@ function resetPassword(req, id) {
 // Public sign-up from the login page: creates the patient record (and,
 // for a child, the guardian details) plus a patient account linked to it.
 function registerPatient(req, body, patientService) {
-  const phone = v.text(body, 'phone', { required: true, max: 30 })
-  if (!/^\+?[0-9 ]{7,20}$/.test(phone)) throw badRequest('Phone number is not valid')
+  const phone = v.egyptMobile(body.phone, 'Phone')
+  if (!phone) throw badRequest('Phone is required')
   authService.checkPasswordStrength(body.password)
   if (!body.consent) throw badRequest('You must accept the privacy notice and consent terms')
   const isChild = Boolean(body.isChild)
   // The account belongs to the guardian when the profile is for a child
-  const accountPhone = isChild ? v.text(body, 'guardianPhone', { required: true, max: 30 }) : phone
+  const accountPhone = isChild ? v.egyptMobile(body.guardianPhone, 'Guardian phone') : phone
+  if (!accountPhone) throw badRequest('Guardian phone is required')
   const existing = database.one('SELECT id FROM users WHERE phone = ? OR username = ?', accountPhone, accountPhone)
   // Same generic answer whether or not the phone exists, to avoid account discovery
   if (existing) throw conflict('This phone number cannot be used. Sign in, or ask the reception desk for help.')
 
   return database.transaction(() => {
-    const patient = patientService.create(req, { ...body, consentAt: now() }, { selfRegistered: true })
+    const patient = patientService.create(req, { ...body, phone, ...(isChild ? { guardianPhone: accountPhone } : {}), consentAt: now() }, { selfRegistered: true })
     const user = {
       id: nextId('users'),
       username: accountPhone.replace(/\s/g, ''),

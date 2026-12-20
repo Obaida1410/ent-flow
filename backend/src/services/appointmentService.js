@@ -27,13 +27,15 @@ function toApi(row) {
     id: row.id, patientId: row.patient_id, doctorId: row.doctor_id, startsAt: row.starts_at, durationMin: row.duration_min,
     reason: row.reason, visitType: row.visit_type, status: row.status, room: row.room, flag: row.flag, notes: row.notes,
     checkedInAt: row.checked_in_at, createdAt: row.created_at,
+    insuranceStatus: row.insurance_status || (String(row.patient_payer || '').startsWith('Insurance') ? 'Pending' : null), approvalNo: row.approval_no || null,
+    payer: row.patient_payer || null, remindedAt: row.reminded_at || null,
     patientName: row.patient_name, patientAge: ageFrom(row.date_of_birth), patientPhone: row.patient_phone, isChild: Boolean(row.is_child),
     doctorName: row.doctor_name, intakeStatus: row.intake_status || 'Not started',
   }
 }
 
 const SELECT = `
-  SELECT a.*, p.full_name AS patient_name, p.date_of_birth, p.phone AS patient_phone, p.is_child, u.full_name AS doctor_name,
+  SELECT a.*, p.full_name AS patient_name, p.date_of_birth, COALESCE(p.phone, p.guardian_phone) AS patient_phone, p.is_child, p.payer AS patient_payer, u.full_name AS doctor_name,
          -- Intake counts as complete when the patient sent one in the 30 days before the visit
          (SELECT 'Complete' FROM intakes i WHERE i.patient_id = a.patient_id AND i.created_at >= date(a.starts_at, '-30 days') LIMIT 1) AS intake_status
     FROM appointments a JOIN patients p ON p.id = a.patient_id LEFT JOIN users u ON u.id = a.doctor_id`
@@ -80,7 +82,8 @@ function defaultDoctorId() {
   return doctor ? doctor.id : null
 }
 
-function create(req, body) {
+// options.status: 'Requested' for a booking made by the patient in the app
+function create(req, body, options = {}) {
   const patientId = v.text(body, 'patientId', { required: true, max: 20 })
   patientService.getRow(patientId)
   const startsAt = v.text(body, 'startsAt', { required: true, max: 40 })
@@ -93,7 +96,7 @@ function create(req, body) {
   const row = {
     id: nextId('appointments'), patient_id: patientId, doctor_id: doctorId, starts_at: new Date(startsAt).toISOString(), duration_min: durationMin,
     reason: v.text(body, 'reason', { max: 120 }), visit_type: v.text(body, 'visitType', { max: 60 }) || 'New consultation',
-    status: 'Booked', room: v.text(body, 'room', { max: 40 }), flag: v.text(body, 'flag', { max: 40 }), notes: v.text(body, 'notes', { max: 1000 }),
+    status: options.status === 'Requested' ? 'Requested' : 'Booked', room: v.text(body, 'room', { max: 40 }), flag: v.text(body, 'flag', { max: 40 }), notes: v.text(body, 'notes', { max: 1000 }),
     created_at: now(), updated_at: now(), created_by: req.user.id,
   }
   database.insert('appointments', row)
@@ -102,7 +105,8 @@ function create(req, body) {
   if (row.flag === 'Urgent') {
     notifications.send({ role: 'doctor', level: 'red', title: 'Urgent booking', body: `${getRow(row.id).patient_name}: ${row.reason || 'urgent visit'} at ${clinicTime(row.starts_at)}`, linkPage: 'queue', entityId: row.id })
   }
-  notifications.sendToPatient(patientId, { title: 'Appointment booked', body: `Your appointment is on ${clinicTime(row.starts_at)}.`, linkPage: 'home', entityId: row.id })
+  if (row.status === 'Requested') notifications.sendToPatient(patientId, { title: 'Booking request sent', body: `You asked for ${clinicTime(row.starts_at)}. Reception will confirm it.`, linkPage: 'book', entityId: row.id })
+  else notifications.sendToPatient(patientId, { title: 'Appointment booked', body: `Your appointment is on ${clinicTime(row.starts_at)}.`, linkPage: 'home', entityId: row.id })
   return getById(row.id)
 }
 
@@ -132,14 +136,16 @@ function update(req, id, body) {
   if (changes.status && changes.status !== before.status) {
     const action = changes.status === 'Cancelled' ? 'APPOINTMENT_CANCEL' : 'APPOINTMENT_STATUS'
     audit.record(req, { action, entityType: 'appointment', entityId: id, metadata: { before: before.status, after: changes.status, reason: body.cancelReason || undefined } })
-    if (changes.status === 'Cancelled') notifications.sendToPatient(before.patient_id, { title: 'Appointment cancelled', body: `Your appointment on ${clinicTime(before.starts_at)} was cancelled.`, entityId: id })
+    if (before.status === 'Requested' && changes.status === 'Booked') notifications.sendToPatient(before.patient_id, { title: 'Appointment confirmed', body: `Reception confirmed your appointment on ${clinicTime(changes.starts_at || before.starts_at)}.`, linkPage: 'book', entityId: id })
+    else if (before.status === 'Requested' && changes.status === 'Cancelled') notifications.sendToPatient(before.patient_id, { title: 'Booking request declined', body: `${body.cancelReason || 'The time is not available'}. Please choose another time.`, linkPage: 'book', entityId: id })
+    else if (changes.status === 'Cancelled') notifications.sendToPatient(before.patient_id, { title: 'Appointment cancelled', body: `Your appointment on ${clinicTime(before.starts_at)} was cancelled.`, entityId: id })
   }
   return getById(id)
 }
 
 // Today's queue with wait times and counters for the reception screen
 function queue(date = dayKey()) {
-  const rows = list({ date }).filter((a) => a.status !== 'Cancelled')
+  const rows = list({ date }).filter((a) => !['Cancelled', 'Requested'].includes(a.status))
   const minutesSince = (iso) => (iso ? Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)) : null)
   const items = rows.map((a) => ({ ...a, waitMin: ['Checked in', 'Waiting'].includes(a.status) ? minutesSince(a.checkedInAt) : null }))
   return {
@@ -154,4 +160,4 @@ function queue(date = dayKey()) {
   }
 }
 
-module.exports = { list, getById, create, update, queue, toApi }
+module.exports = { list, getById, create, update, queue, toApi, defaultDoctorId }

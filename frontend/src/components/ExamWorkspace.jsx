@@ -425,8 +425,6 @@ function FindingForm({ region, category, pendingPins, patientId, visitId, onAdd 
   const [location, setLocation] = useState('')
   const [comment, setComment] = useState('')
   const [images, setImages] = useState([])
-  const [tags, setTags] = useState([])
-  const [tagText, setTagText] = useState('')
 
   // Pictures are uploaded to the patient's documents straight away
   async function addImages(fileList) {
@@ -448,19 +446,12 @@ function FindingForm({ region, category, pendingPins, patientId, visitId, onAdd 
     setUploading(false)
   }
 
-  function addTag() {
-    const tag = tagText.trim().toLowerCase()
-    if (tag && !tags.includes(tag)) setTags([...tags, tag])
-    setTagText('')
-  }
-
   function submit() {
-    onAdd({ finding, location, comment: comment.trim(), documentIds: images.map((i) => i.id), tags })
+    onAdd({ finding, location, comment: comment.trim(), documentIds: images.map((i) => i.id) })
     setFinding('')
     setLocation('')
     setComment('')
     setImages([])
-    setTags([])
   }
 
   return (
@@ -519,25 +510,6 @@ function FindingForm({ region, category, pendingPins, patientId, visitId, onAdd 
               ))}
             </div>
           )}
-        </div>
-
-        <div>
-          <label className="label">Tags</label>
-          <div className="tag-input">
-            {tags.map((t) => (
-              <span key={t} className="tag soft-blue">
-                {t}
-                <button onClick={() => setTags(tags.filter((x) => x !== t))}><X size={11} /></button>
-              </span>
-            ))}
-            <input
-              value={tagText}
-              placeholder={tags.length ? '' : 'Type and press Enter'}
-              onChange={(e) => setTagText(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && addTag()}
-              onBlur={addTag}
-            />
-          </div>
         </div>
 
         <button className="btn full" disabled={!finding} onClick={submit}>Add to visit record</button>

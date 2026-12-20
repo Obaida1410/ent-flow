@@ -19,10 +19,23 @@ function migrate() {
   for (const file of files) {
     if (applied.has(file)) continue
     const sql = fs.readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8')
-    database.transaction(() => {
-      db.exec(sql)
-      database.run('INSERT INTO schema_migrations (name, applied_at) VALUES (?, ?)', file, new Date().toISOString())
-    })
+    // A migration that rebuilds a table starts with "-- no-foreign-keys":
+    // foreign keys are switched off around it and checked afterwards
+    // (SQLite cannot change this setting inside a transaction).
+    const rebuild = sql.startsWith('-- no-foreign-keys')
+    if (rebuild) db.exec('PRAGMA foreign_keys = OFF')
+    try {
+      database.transaction(() => {
+        db.exec(sql)
+        if (rebuild) {
+          const broken = database.all('PRAGMA foreign_key_check')
+          if (broken.length) throw new Error(`${file}: ${broken.length} broken foreign key(s)`)
+        }
+        database.run('INSERT INTO schema_migrations (name, applied_at) VALUES (?, ?)', file, new Date().toISOString())
+      })
+    } finally {
+      if (rebuild) db.exec('PRAGMA foreign_keys = ON')
+    }
     newlyApplied.push(file)
   }
   return newlyApplied

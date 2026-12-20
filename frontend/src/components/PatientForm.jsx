@@ -8,7 +8,7 @@
 import { useState } from 'react'
 import { api } from '../services/api.js'
 import { Modal, useToast } from './feedback.jsx'
-import { Combo, Field } from './fields.jsx'
+import { Combo, Field, Select, PayerSelect } from './fields.jsx'
 
 const EMPTY = {
   fullName: '', sex: '', dateOfBirth: '', phone: '', nationalId: '', residence: '', maritalStatus: '', occupation: '', payer: '', language: 'Arabic',
@@ -80,15 +80,15 @@ export default function PatientForm({ patient = null, onClose, onSaved }) {
     <Modal title={patient ? `Edit ${patient.fullName}` : 'Add patient'} onClose={onClose} width={760}>
       <form className="col" onSubmit={save}>
         <div className="form-grid">
-          <div className="form-field wide"><Field label="Full name">{input('fullName', { required: true, autoFocus: true })}</Field></div>
-          <Field label="Sex"><Combo field="sex" value={form.sex} onChange={set('sex')} allowCustom={false} /></Field>
+          <div className="form-field wide"><Field label="Full name (first and last name)">{input('fullName', { required: true, autoFocus: true })}</Field></div>
+          <Field label="Sex"><Select options={['Male', 'Female']} placeholder="Select sex" value={form.sex} onChange={set('sex')} /></Field>
           <Field label="Date of birth">{input('dateOfBirth', { type: 'date', max: new Date().toISOString().slice(0, 10) })}</Field>
-          <Field label="Phone">{input('phone', { placeholder: '+20 10 1234 5678' })}</Field>
+          <Field label="Mobile (Egypt)">{input('phone', { placeholder: '010 1234 5678', inputMode: 'tel' })}</Field>
           <Field label="National ID / passport">{input('nationalId')}</Field>
           <Field label="Residence"><Combo field="residence" value={form.residence} onChange={set('residence')} /></Field>
           <Field label="Marital status"><Combo field="maritalStatus" value={form.maritalStatus} onChange={set('maritalStatus')} /></Field>
           <Field label="Work"><Combo field="occupation" value={form.occupation} onChange={set('occupation')} /></Field>
-          <Field label="Payer"><Combo field="payer" value={form.payer} onChange={set('payer')} /></Field>
+          <Field label="Payer"><PayerSelect value={form.payer} onChange={set('payer')} /></Field>
           <Field label="Language"><Combo field="language" value={form.language} onChange={set('language')} /></Field>
           <Field label="Blood group"><Combo field="bloodGroup" value={form.bloodGroup} onChange={set('bloodGroup')} allowCustom={false} /></Field>
           <Field label="Weight (kg)">{input('weightKg', { type: 'number', min: 0.5, max: 400, step: 0.1 })}</Field>
@@ -110,7 +110,7 @@ export default function PatientForm({ patient = null, onClose, onSaved }) {
             <div className="form-grid mt">
               <Field label="Guardian full name">{input('guardianName', { required: true })}</Field>
               <Field label="Relation"><Combo field="guardianRelation" value={form.guardianRelation} onChange={set('guardianRelation')} /></Field>
-              <Field label="Guardian phone">{input('guardianPhone', { required: true })}</Field>
+              <Field label="Guardian mobile">{input('guardianPhone', { required: true, placeholder: '010 1234 5678', inputMode: 'tel' })}</Field>
               <Field label="Guardian national ID">{input('guardianNationalId')}</Field>
               <Field label="Guardian work"><Combo field="occupation" value={form.guardianOccupation} onChange={set('guardianOccupation')} /></Field>
               <Field label="Guardian education"><Combo field="guardianEducation" value={form.guardianEducation} onChange={set('guardianEducation')} /></Field>

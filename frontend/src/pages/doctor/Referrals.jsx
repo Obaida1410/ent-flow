@@ -101,14 +101,16 @@ function ReferralDetail({ referral, user, onSaved }) {
   const [record, setRecord] = useState(null)
   const [letter, setLetter] = useState(referral.letter || '')
   const [status, setStatus] = useState(referral.status)
-  const [editing, setEditing] = useState(!referral.letter)
+  // v2.6: only the doctor writes or edits the letter; reception prints, exports and sends
+  const canEdit = user.role === 'doctor'
+  const [editing, setEditing] = useState(canEdit && !referral.letter)
   const [error, setError] = useState(null)
 
   useEffect(() => {
     loadRecord(referral.patientId)
       .then((r) => {
         setRecord(r)
-        if (!referral.letter) setLetter(draftLetter(r, referral, user))
+        if (!referral.letter && canEdit) setLetter(draftLetter(r, referral, user))
       })
       .catch(setError)
   }, [referral, user])
@@ -162,9 +164,9 @@ function ReferralDetail({ referral, user, onSaved }) {
           <p className="small mt">Only the parts present in the record are included.</p>
           <button className="btn white full mt" onClick={exportBundle}><Download size={13} /> Export bundle</button>
         </Card>
-        {editing
+        {canEdit && (editing
           ? <button className="btn" onClick={() => save()}><Save size={13} /> Save letter</button>
-          : <button className="btn outline" onClick={() => setEditing(true)}>Edit letter</button>}
+          : <button className="btn outline" onClick={() => setEditing(true)}>Edit letter</button>)}
         <button className="btn outline" onClick={() => window.print()}><Printer size={13} /> Print letter</button>
         {referral.direction === 'Outgoing' && status === 'Draft' && <button className="btn" onClick={() => save('Sent')}>Mark as sent</button>}
       </div>

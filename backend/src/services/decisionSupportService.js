@@ -123,9 +123,9 @@ The doctor makes every decision.`
 async function aiSuggestions(context) {
   const { data, model } = await ai.completeJson({ system: AI_SYSTEM, content: `<record>\n${context.text}\n</record>`, schema: DIAGNOSIS_SCHEMA, maxTokens: 3000 })
   const out = (data.candidates || []).slice(0, 4).map((c) => ({
-    kind: 'diagnosis', title: `${c.name} (${c.icd10})`, detail: c.rationale, confidence: Math.max(0, Math.min(100, Number(c.likelihood) || 0)), source: `AI: ${model}`,
+    kind: 'diagnosis', title: `${c.name} (${c.icd10})`, detail: c.rationale, confidence: Math.max(0, Math.min(100, Number(c.likelihood) || 0)), source: 'AI',
   }))
-  for (const step of (data.nextSteps || []).slice(0, 3)) out.push({ kind: 'check', title: step, detail: 'Suggested next step', source: `AI: ${model}` })
+  for (const step of (data.nextSteps || []).slice(0, 3)) out.push({ kind: 'check', title: step, detail: 'Suggested next step', source: 'AI' })
   return out
 }
 
@@ -202,7 +202,7 @@ function decide(req, id, decision) {
   if (decision === 'Accepted' && row.kind === 'treatment') {
     const template = JSON.parse(row.detail)
     const existing = visitService.listPlans(row.visit_id).filter((p) => p.plan)
-    const lines = template.lines.map((l, i) => ({ line: i + 1, ...l, status: i === 0 ? 'Active' : 'Planned' })).filter((l) => !existing.some((e) => e.line === l.line))
+    const lines = template.lines.slice(0, 1).map((l, i) => ({ line: i + 1, ...l, status: i === 0 ? 'Active' : 'Planned' })).filter((l) => !existing.some((e) => e.line === l.line))
     if (lines.length) visitService.savePlans(req, row.visit_id, { lines })
   }
   audit.record(req, { action: decision === 'Accepted' ? 'AI_SUGGESTION_ACCEPT' : 'AI_SUGGESTION_REJECT', entityType: 'suggestion', entityId: id, metadata: { visitId: row.visit_id, kind: row.kind, source: row.source } })
