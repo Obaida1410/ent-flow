@@ -101,6 +101,18 @@ function submitIntake(req, patientId, body) {
   const id = nextId('intakes')
   database.insert('intakes', { id, patient_id: patientId, answers: json, status: 'Submitted', submitted_by: req.user.id, created_at: now() })
   audit.record(req, { action: 'INTAKE_SUBMIT', entityType: 'patient', entityId: patientId, metadata: { intakeId: id } })
+  notifications.send({ role: 'receptionist', title: 'Intake finished', body: `${patientService.getRow(patientId).full_name} sent the history form`, linkPage: 'queue', entityId: patientId })
+  return { id, status: 'Submitted' }
+}
+
+// Reception marks the intake as done when the patient filled the paper form
+// at the desk (or answered by phone). It counts as complete in the queue.
+function markIntakeAtDesk(req, patientId, body = {}) {
+  patientService.getRow(patientId)
+  const note = v.text(body, 'note', { max: 300 }) || 'History taken on paper at reception'
+  const id = nextId('intakes')
+  database.insert('intakes', { id, patient_id: patientId, answers: JSON.stringify({ source: 'Front desk', note }), status: 'Submitted', submitted_by: req.user.id, created_at: now() })
+  audit.record(req, { action: 'INTAKE_DESK', entityType: 'patient', entityId: patientId, metadata: { intakeId: id } })
   return { id, status: 'Submitted' }
 }
 
@@ -192,8 +204,15 @@ function createInvoice(req, body) {
   patientService.getRow(patientId)
   const items = v.list(body, 'items', { required: true, max: 20 }).map((i) => ({ name: String(i.name || '').slice(0, 120), amount: Number(i.amount) || 0 }))
   if (!items.length || items.some((i) => !i.name || i.amount < 0)) throw badRequest('Each invoice item needs a name and a positive amount')
-  const id = nextId('invoices')
   const appointmentId = v.text(body, 'appointmentId', { max: 20 })
+  // v2.6: an insured patient needs the insurer's approval first (or pays as self-pay)
+  const payer = patientService.getRow(patientId).payer || ''
+  if (appointmentId && payer.startsWith('Insurance') && !body.selfPay) {
+    const appt = database.one('SELECT insurance_status, approval_no FROM appointments WHERE id = ?', appointmentId)
+    if (!appt || appt.insurance_status !== 'Approved') throw badRequest(`${payer.slice(11) || 'Insurance'}: record the approval number first, or bill as self-pay`)
+    items.push({ name: `${payer} approval ${appt.approval_no}`, amount: 0 })
+  }
+  const id = nextId('invoices')
   database.insert('invoices', { id, patient_id: patientId, appointment_id: appointmentId, items, amount: items.reduce((s, i) => s + i.amount, 0), status: body.paid ? 'Paid' : 'Unpaid', created_by: req.user.id, created_at: now(), paid_at: body.paid ? now() : null })
   audit.record(req, { action: body.paid ? 'INVOICE_PAID' : 'INVOICE_CREATE', entityType: 'invoice', entityId: id, metadata: { appointmentId } })
   return database.one('SELECT * FROM invoices WHERE id = ?', id)
@@ -202,7 +221,8 @@ function createInvoice(req, body) {
 // Completed visits today that have no invoice yet
 function readyForBilling() {
   return database.all(
-    `SELECT a.id AS appointmentId, a.patient_id AS patientId, p.full_name AS patientName, a.reason, a.visit_type AS visitType
+    `SELECT a.id AS appointmentId, a.patient_id AS patientId, p.full_name AS patientName, a.reason, a.visit_type AS visitType,
+            p.payer, CASE WHEN p.payer LIKE 'Insurance%' THEN COALESCE(a.insurance_status, 'Pending') ELSE NULL END AS insuranceStatus, a.approval_no AS approvalNo
        FROM appointments a JOIN patients p ON p.id = a.patient_id
       WHERE a.status = 'Completed' AND substr(a.starts_at, 1, 10) >= date('now', '-1 day')
         AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.appointment_id = a.id)`,
@@ -219,6 +239,7 @@ function stockAlerts() {
 }
 
 module.exports = {
+  markIntakeAtDesk,
   listReferrals, saveReferral, listAudiograms, createAudiogram, FREQUENCIES, submitIntake, latestIntake, confirmIntake,
   listPreps, getPrep, createPrep, updatePrep, createInvoice, readyForBilling, stockAlerts,
 }
