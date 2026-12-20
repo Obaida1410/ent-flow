@@ -12,8 +12,9 @@ const prescriptionService = require('../../services/prescriptionService')
 const followupService = require('../../services/followupService')
 const clinicService = require('../../services/clinicService')
 const documentService = require('../../services/documentService')
+const notifications = require('../../services/notificationService')
 const { requirePermission: need, assertPatientAccess, allowedPatientIds } = require('../../middleware/auth')
-const { forbidden } = require('../../utils/errors')
+const { forbidden, badRequest } = require('../../utils/errors')
 
 const router = express.Router()
 
@@ -53,6 +54,67 @@ router.post('/patients/:patientId/intake', need('own:intake'), (req, res) => {
 router.post('/patients/:patientId/urgent', need('own:urgent'), (req, res) => {
   assertPatientAccess(req, req.params.patientId)
   res.json(followupService.urgentRequest(req, req.params.patientId, req.body))
+})
+
+// ---------- v2.6: the patient books their own appointment ----------
+// Busy times of the clinic doctor on one day (no names: only start and length)
+router.get('/slots', need('own:book'), (req, res) => {
+  const date = String(req.query.date || '')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw badRequest('date must be YYYY-MM-DD')
+  const from = new Date(`${date}T00:00:00`)
+  const to = new Date(from.getTime() + 2 * 86400000)
+  from.setTime(from.getTime() - 86400000)
+  const busy = appointmentService.list({ from: from.toISOString(), to: to.toISOString(), doctorId: appointmentService.defaultDoctorId() })
+    .filter((a) => !['Cancelled', 'No-show'].includes(a.status))
+    .map((a) => ({ id: `busy-${a.startsAt}`, startsAt: a.startsAt, durationMin: a.durationMin, status: 'Booked' }))
+  res.json(busy)
+})
+
+// The request waits as "Requested" until reception confirms it
+router.post('/patients/:patientId/appointments', need('own:book'), (req, res) => {
+  assertPatientAccess(req, req.params.patientId)
+  const startsAt = String(req.body.startsAt || '')
+  if (!startsAt || Number.isNaN(Date.parse(startsAt))) throw badRequest('Choose a day and time')
+  if (Date.parse(startsAt) < Date.now()) throw badRequest('Choose a time in the future')
+  require('../../services/settingsService').assertOpen(startsAt, 20)
+  // At most two open bookings from the app keeps the schedule fair
+  const open = appointmentService.list({ patientId: req.params.patientId })
+    .filter((a) => ['Booked', 'Requested'].includes(a.status) && a.startsAt >= new Date().toISOString())
+  if (open.length >= 2) throw badRequest('You already have upcoming appointments. Cancel one or call the clinic.')
+  const appointment = appointmentService.create(req, {
+    patientId: req.params.patientId, startsAt, durationMin: 20,
+    reason: String(req.body.reason || '').slice(0, 120) || null, visitType: req.body.visitType === 'Follow-up' ? 'Follow-up' : 'New consultation',
+    notes: 'Booked by the patient in the app',
+  }, { status: 'Requested' })
+  notifications.send({ role: 'receptionist', level: 'info', title: 'Booking request from the patient app', body: `${appointment.patientName}: ${new Date(appointment.startsAt).toLocaleString('en-GB')}`, linkPage: 'schedule', entityId: appointment.id })
+  res.status(201).json(appointment)
+})
+
+router.post('/patients/:patientId/appointments/:id/cancel', need('own:book'), (req, res) => {
+  assertPatientAccess(req, req.params.patientId)
+  const appointment = appointmentService.getById(req.params.id)
+  if (appointment.patientId !== req.params.patientId) throw forbidden('This appointment belongs to another patient')
+  if (!['Booked', 'Requested'].includes(appointment.status)) throw badRequest('Only a booked or requested appointment can be cancelled here')
+  res.json(appointmentService.update(req, req.params.id, { status: 'Cancelled', cancelReason: 'Cancelled by the patient in the app' }))
+})
+
+// ---------- v2.6: the patient keeps their own details up to date ----------
+// Date of birth and sex are not here: doses depend on them, so reception changes them
+const PROFILE_FIELDS = ['phone', 'residence', 'maritalStatus', 'occupation', 'payer', 'language', 'bloodGroup',
+  'guardianName', 'guardianRelation', 'guardianPhone', 'guardianOccupation', 'guardianEducation', 'schoolGrade', 'vaccinationStatus']
+router.patch('/patients/:patientId/profile', need('own:profile'), (req, res) => {
+  assertPatientAccess(req, req.params.patientId)
+  const body = {}
+  for (const key of PROFILE_FIELDS) if (Object.prototype.hasOwnProperty.call(req.body, key)) body[key] = req.body[key]
+  res.json(patientService.update(req, req.params.patientId, body))
+})
+
+// ---------- v2.6: send a prescription to a partner pharmacy ----------
+router.get('/pharmacies', need('own:read'), (req, res) => res.json(require('../../services/pharmacyService').partners().map((p) => ({ id: p.id, name: p.name }))))
+router.post('/prescriptions/:id/send', need('own:read'), (req, res) => {
+  const prescription = prescriptionService.getById(req.params.id)
+  assertPatientAccess(req, prescription.patientId)
+  res.json(require('../../services/pharmacyService').sendToPharmacy(req, req.params.id, String(req.body.pharmacyId || '')))
 })
 
 router.patch('/surgery-preps/:id', need('own:read'), (req, res) => {
