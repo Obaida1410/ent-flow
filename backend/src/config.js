@@ -56,18 +56,18 @@ const config = {
     maxFileMb: number('MAX_UPLOAD_MB', 15),
   },
 
-  // Gemma 4 (Google, through the Gemini API) is used for summaries,
-  // decision support, handwriting reading (OSR) and the help chatbot.
-  // If the main model is busy, the fallback model is tried.
+  // Google AI (Gemini API) is used for summaries, decision support,
+  // handwriting reading (OSR), autocomplete and the help chatbot.
+  // Main model: fast Gemini Flash-Lite; if it is busy, Gemma 4 is tried.
   ai: {
     apiKey: process.env.GEMINI_API_KEY || '',
     enabled: Boolean(process.env.GEMINI_API_KEY),
     baseUrl: (process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/$/, ''),
-    model: process.env.AI_MODEL || 'gemma-4-31b-it',
+    model: process.env.AI_MODEL || 'gemini-3.5-flash-lite',
     fallbackModel: process.env.AI_FALLBACK_MODEL || 'gemma-4-26b-a4b-it',
     maxTokens: number('AI_MAX_TOKENS', 4000),
-    timeoutMs: number('AI_TIMEOUT_MS', 120000),
-    retries: number('AI_RETRIES', 3),
+    timeoutMs: number('AI_TIMEOUT_MS', 30000),
+    retries: number('AI_RETRIES', 1),
   },
 
   ocr: {
