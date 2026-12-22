@@ -105,7 +105,7 @@ export default function Login({ navButtons }) {
           </div>
           <div>
             <label className="label">Password</label>
-            <input className="field" type="password" autoComplete="current-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <PasswordInput autoComplete="current-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} required />
           </div>
 
           {error && <div className="state error" role="alert">{error}</div>}
@@ -193,7 +193,7 @@ function CreateProfile({ onBack, onRegistered }) {
 
       <Field label={form.isChild ? "Child's full name" : 'Full name'}>{input('fullName', { required: true })}</Field>
       <div className="grid-2">
-        <Field label="Sex"><Combo field="sex" value={form.sex} onChange={set('sex')} allowCustom={false} /></Field>
+        <Field label="Sex"><Select options={['Male', 'Female']} placeholder="Select sex" value={form.sex} onChange={set('sex')} /></Field>
         <Field label="Date of birth">{input('dateOfBirth', { type: 'date', max: new Date().toISOString().slice(0, 10) })}</Field>
       </div>
       <Field label="Phone number">{input('phone', { required: true, placeholder: '+20 10 1234 5678' })}</Field>
@@ -217,7 +217,7 @@ function CreateProfile({ onBack, onRegistered }) {
       )}
 
       <Field label="Password" hint="At least 8 characters, with letters and numbers.">
-        {input('password', { type: 'password', required: true, minLength: 8, autoComplete: 'new-password' })}
+        <PasswordInput value={form.password} onChange={(e) => set('password')(e.target.value)} required minLength={8} autoComplete="new-password" />
       </Field>
 
       {error && <div className="state error" role="alert">{error}</div>}

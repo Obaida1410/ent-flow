@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { authApi } from '../services/api.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { Modal } from './feedback.jsx'
+import { PasswordInput } from './fields.jsx'
 
 export default function ChangePassword({ onClose, required = false }) {
   const { reload } = useAuth()
@@ -40,9 +41,9 @@ export default function ChangePassword({ onClose, required = false }) {
       ) : (
         <form className="col" onSubmit={save}>
           {required && <p className="muted">Your password was reset by the administrator. Please choose your own password.</p>}
-          <div><label className="label">Current password</label><input className="field" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required /></div>
-          <div><label className="label">New password</label><input className="field" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} required minLength={8} /></div>
-          <div><label className="label">Repeat new password</label><input className="field" type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} required /></div>
+          <div><label className="label">Current password</label><PasswordInput autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required /></div>
+          <div><label className="label">New password</label><PasswordInput autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} required minLength={8} /></div>
+          <div><label className="label">Repeat new password</label><PasswordInput autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} required /></div>
           <p className="small">At least 8 characters, with letters and numbers.</p>
           {error && <div className="state error">{error}</div>}
           <button className="btn" disabled={saving}>{saving ? 'Saving…' : 'Save new password'}</button>

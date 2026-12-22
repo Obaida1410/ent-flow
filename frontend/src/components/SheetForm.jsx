@@ -10,7 +10,7 @@
 // =========================================================
 import { useEffect, useState } from 'react'
 import { api } from '../services/api.js'
-import { Combo, MultiCombo, LongText } from './fields.jsx'
+import { Combo, MultiCombo, LongText, SmartText } from './fields.jsx'
 import { Loading, ErrorBox } from './feedback.jsx'
 
 let schemaPromise = null
@@ -28,15 +28,15 @@ function visible(field, value) {
 function FieldInput({ field, value, onChange }) {
   switch (field.kind) {
     case 'multi':
-      return <MultiCombo field={field.options} value={value || []} onChange={onChange} />
+      return <MultiCombo field={field.options} label={field.label} value={value || []} onChange={onChange} />
     case 'long':
-      return <LongText field={field.options} value={value || ''} onChange={onChange} />
+      return <LongText field={field.options} label={field.label} value={value || ''} onChange={onChange} />
     case 'number':
       return <input className="field" type="number" min={field.min} max={field.max} value={value ?? ''} onChange={(e) => onChange(e.target.value === '' ? undefined : Number(e.target.value))} />
     case 'text':
-      return <input className="field" value={value || ''} onChange={(e) => onChange(e.target.value)} />
+      return <SmartText field={field.options} label={field.label} value={value || ''} onChange={onChange} />
     default:
-      return <Combo field={field.options} value={value || ''} onChange={onChange} />
+      return <Combo field={field.options} label={field.label} value={value || ''} onChange={onChange} />
   }
 }
 

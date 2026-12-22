@@ -13,7 +13,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Mic, Square, Copy, Check, Info, Trash2 } from 'lucide-react'
 import { Card, Tag, Segmented } from '../ui.jsx'
-import { Combo, dictationSupported } from '../fields.jsx'
+import { Combo, SmartText, dictationSupported } from '../fields.jsx'
 import { useToast } from '../feedback.jsx'
 import { formatTime } from '../clinical.jsx'
 import { api } from '../../services/api.js'
@@ -165,7 +165,7 @@ function TranscriptCard({ transcript, noteFields, onCopyToNote, onSaved }) {
         <span className="small">{formatTime(transcript.createdAt)}{transcript.language ? ` · ${transcript.language === 'ar' ? 'Arabic' : 'English'}` : ''}{transcript.durationS ? ` · ${transcript.durationS}s` : ''}</span>
         <Tag color={transcript.status === 'Reviewed' ? 'green' : 'soft-amber'}>{transcript.status}</Tag>
       </div>
-      <textarea className="field mt" rows={6} dir="auto" value={text} onChange={(e) => setText(e.target.value)} />
+      <div className="mt"><SmartText multiline rows={6} label="Consultation transcript" value={text} onChange={setText} /></div>
       <div className="row wrap center mt" style={{ gap: 6 }}>
         <button className="btn small outline" onClick={() => save(transcript.status)}>Save edit</button>
         {transcript.status !== 'Reviewed' && <button className="btn small outline" onClick={() => save('Reviewed')}><Check size={13} /> Mark reviewed</button>}

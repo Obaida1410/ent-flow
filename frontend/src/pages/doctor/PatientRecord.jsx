@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react'
 import { Pill, Plus, X, Pencil, CalendarPlus, Sparkles, Check, FileText } from 'lucide-react'
 import { Card, Tag, Segmented, statusColor } from '../../components/ui.jsx'
 import { Audiogram } from '../../components/Charts.jsx'
-import { Combo, Field } from '../../components/fields.jsx'
+import { Combo, Field, SmartText } from '../../components/fields.jsx'
 import { Loading, ErrorBox, Empty, Modal, useToast } from '../../components/feedback.jsx'
 import { NeedPatient, PatientCard, SummaryText, formatDate } from '../../components/clinical.jsx'
 import SheetForm from '../../components/SheetForm.jsx'
@@ -259,7 +259,7 @@ function HistorySummary({ patientId, summaries, canApprove, onChanged }) {
       </div>
       {!latest && <p className="small mt">No summary yet. It is written from the record and stays a draft until you approve it.</p>}
       {latest && latest.status === 'Draft' && canApprove
-        ? <textarea className="field mt" rows={8} value={text} onChange={(e) => setText(e.target.value)} />
+        ? <div className="mt"><SmartText multiline rows={8} label="Medical history summary" value={text} onChange={setText} /></div>
         : latest && <div className="mt"><SummaryText text={latest.content} /></div>}
       {canApprove && (
         <div className="row mt" style={{ justifyContent: 'flex-end' }}>

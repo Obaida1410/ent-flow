@@ -10,7 +10,7 @@ import { useState } from 'react'
 import { Plus, Trash2, ExternalLink, Save } from 'lucide-react'
 import { Card, Tag, statusColor } from '../../components/ui.jsx'
 import { Loading, ErrorBox, Empty, Modal, useToast } from '../../components/feedback.jsx'
-import { Combo, Field } from '../../components/fields.jsx'
+import { Combo, Field, SmartText } from '../../components/fields.jsx'
 import { formatDate } from '../../components/clinical.jsx'
 import PatientPicker from '../../components/PatientPicker.jsx'
 import { api } from '../../services/api.js'
@@ -122,7 +122,7 @@ function PrepDetail({ prep, references, onSaved }) {
               <div key={item.id} className="list-item" style={{ alignItems: 'flex-start' }}>
                 <input type="checkbox" checked={item.done} style={{ marginTop: 4 }} onChange={(e) => change(checklist.map((i) => (i.id === item.id ? { ...i, done: e.target.checked } : i)))} />
                 <div className="grow">
-                  <input className="field" style={{ padding: '6px 10px' }} value={item.text} onChange={(e) => change(checklist.map((i) => (i.id === item.id ? { ...i, text: e.target.value } : i)))} />
+                  <SmartText field="surgeryInstruction" label="Before-surgery instruction for the patient" style={{ padding: '6px 10px' }} value={item.text} onChange={(t) => change(checklist.map((i) => (i.id === item.id ? { ...i, text: t } : i)))} />
                   {item.textAr && <div className="small" dir="rtl" style={{ marginTop: 4 }}>{item.textAr}</div>}
                 </div>
                 <Tag color={item.ref === 'clinic' ? '' : 'soft-blue'}>{item.ref === 'clinic' ? 'Clinic policy' : item.ref}</Tag>

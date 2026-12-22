@@ -17,7 +17,7 @@ import { useRef, useState } from 'react'
 import { api } from '../services/api.js'
 import { useToast } from './feedback.jsx'
 import { formatDate } from './clinical.jsx'
-import { Combo } from './fields.jsx'
+import { Combo, SmartText } from './fields.jsx'
 import { MapPin, Pencil, StickyNote, Eraser, Undo2, Trash2, Upload, X, History, Repeat } from 'lucide-react'
 import { Card, Tag } from './ui.jsx'
 import { examRegions, findingCategories } from '../data.js'
@@ -481,13 +481,14 @@ function FindingForm({ region, category, pendingPins, patientId, visitId, onAdd 
 
         <div>
           <label className="label">Comment</label>
-          <textarea
-            className="field"
+          <SmartText
+            multiline
             rows={4}
+            label="Examination comment"
             maxLength={COMMENT_LIMIT}
             value={comment}
             placeholder="Describe what you see"
-            onChange={(e) => setComment(e.target.value)}
+            onChange={setComment}
           />
           <div className="small" style={{ textAlign: 'right' }}>{comment.length}/{COMMENT_LIMIT}</div>
         </div>

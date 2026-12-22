@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react'
 import { Check, Download, Printer, Plus, Save } from 'lucide-react'
 import { Card, Tag } from '../../components/ui.jsx'
 import { Loading, ErrorBox, Empty, Modal, useToast } from '../../components/feedback.jsx'
-import { Combo, Field } from '../../components/fields.jsx'
+import { Combo, Field, SmartText } from '../../components/fields.jsx'
 import { formatDate } from '../../components/clinical.jsx'
 import PatientPicker from '../../components/PatientPicker.jsx'
 import { buildReferralBundle, downloadJson } from '../../components/schedule/fhirBundle.js'
@@ -147,7 +147,7 @@ function ReferralDetail({ referral, user, onSaved }) {
           </div>
           <hr style={{ border: 0, borderTop: '1px solid #e5ebf3', margin: '14px 0' }} />
           {editing
-            ? <textarea className="field" rows={18} value={letter} onChange={(e) => setLetter(e.target.value)} />
+            ? <SmartText multiline rows={18} label="Referral letter" value={letter} onChange={setLetter} />
             : <div style={{ whiteSpace: 'pre-wrap', fontSize: 13.5 }}>{letter || 'No letter text yet.'}</div>}
           {record.limited && <p className="small mt no-print">Clinical details are added by the doctor.</p>}
         </div>

@@ -7,15 +7,40 @@
 //   <Combo field="residence" value={v} onChange={setV} />        one value
 //   <MultiCombo field="complaint" value={list} onChange={...} />  several values (chips)
 //   <LongText field="hpiPhrases" value={t} onChange={...} />      long text + phrase chips + dictation
+//   <SmartText label="Note" value={t} onChange={...} multiline /> any free text box with AI completion
+//   <Select options={['Male','Female']} value={v} onChange={...} /> a plain dropdown (no typing)
 //
 // "field" names a list on the backend (/api/options/:field). Values used
 // before in this clinic come first. Pass "options" instead to use a
 // fixed local list. Ranking, typo tolerance, abbreviations and caching
 // live in autocomplete.js. Tab accepts the first suggestion.
+//
+// AI autocomplete: when the user pauses typing (2+ letters), the fast AI
+// model is also asked how to finish the word or sentence. Its ideas
+// appear under "AI suggestions" (sparkle icon) after the local ones.
 // =========================================================
 import { useEffect, useId, useRef, useState } from 'react'
-import { ChevronDown, X, Mic, MicOff, Plus } from 'lucide-react'
-import { loadList, remember, rank, highlightParts } from './autocomplete.js'
+import { ChevronDown, X, Mic, MicOff, Plus, Sparkles, Eye, EyeOff } from 'lucide-react'
+import { loadList, remember, rank, highlightParts, aiSuggest } from './autocomplete.js'
+
+// AI suggestions for the text being typed, after a short pause.
+// Returns [] until the answer arrives (or when "enabled" is false).
+export function useAiSuggestions({ enabled, field, label, text, mode = 'value', context, delay = 450 }) {
+  const [items, setItems] = useState([])
+  useEffect(() => {
+    setItems([])
+    if (!enabled || !text || text.replace(/\s/g, '').length < 2) return undefined
+    let alive = true
+    const timer = setTimeout(() => {
+      aiSuggest({ field, label, text, mode, context }).then((list) => { if (alive) setItems(list) })
+    }, delay)
+    return () => { alive = false; clearTimeout(timer) }
+  }, [enabled, field, label, text, mode, context, delay])
+  return items
+}
+
+// Readable label from a list name: "hpiPhrases" -> "hpi phrases"
+const labelOf = (field) => String(field || 'text').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()
 
 // Suggestions for a field as the user types. The full list is loaded once
 // per field (autocomplete.js) and filtered locally, so typing is instant.
@@ -40,10 +65,12 @@ function Highlighted({ item, typed }) {
 }
 
 // The shared dropdown list with keyboard support
-function SuggestionList({ items, active, onPick, typed, allowCustom }) {
+function SuggestionList({ items, active, onPick, typed, allowCustom, ai = [] }) {
   const showCustom = allowCustom && typed.trim() && !items.some((i) => i.toLowerCase() === typed.trim().toLowerCase())
+  const known = new Set(items.map((i) => i.toLowerCase()))
+  const aiItems = ai.filter((i) => !known.has(i.toLowerCase()))
   // The list is only empty while it is still loading (rank() always offers the closest values)
-  if (!items.length && !showCustom) return <div className="combo-list"><div className="combo-empty">Loading suggestions…</div></div>
+  if (!items.length && !showCustom && !aiItems.length) return <div className="combo-list"><div className="combo-empty">Loading suggestions…</div></div>
   return (
     <div className="combo-list" role="listbox">
       {items.closest && typed.trim() && <div className="combo-group">Closest suggestions</div>}
@@ -58,15 +85,24 @@ function SuggestionList({ items, active, onPick, typed, allowCustom }) {
           {i === 0 && typed.trim() && <span className="opt-hint"><span className="kbd">Tab</span></span>}
         </button>
       ))}
+      {aiItems.length > 0 && <div className="combo-group ai"><Sparkles size={11} /> AI suggestions</div>}
+      {aiItems.map((item) => (
+        <button type="button" key={'ai-' + item} className="combo-option ai" onMouseDown={(e) => { e.preventDefault(); onPick(item) }}>
+          <span><Highlighted item={item} typed={typed} /></span>
+        </button>
+      ))}
     </div>
   )
 }
 
-export function Combo({ field, options, value, onChange, placeholder = 'Select or type', allowCustom = true, disabled = false, id, dir }) {
+export function Combo({ field, options, value, onChange, placeholder = 'Select or type', allowCustom = true, disabled = false, id, dir, label }) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState(value || '')
   const [active, setActive] = useState(-1)
-  const items = useSuggestions(field, options, open && text !== value ? text : '', open)
+  const typing = open && text !== value ? text : ''
+  const items = useSuggestions(field, options, typing, open)
+  // AI only for open lists (free typing allowed) when the local list has no close match
+  const ai = useAiSuggestions({ enabled: allowCustom && !options && !!typing && (items.closest || items.length < 3), field, label: label || labelOf(field), text: typing })
 
   useEffect(() => { setText(value || '') }, [value])
 
@@ -107,18 +143,20 @@ export function Combo({ field, options, value, onChange, placeholder = 'Select o
       />
       {value && !disabled && <button type="button" className="combo-clear" title="Clear" onMouseDown={(e) => { e.preventDefault(); onChange(''); setText('') }}><X size={13} /></button>}
       <ChevronDown size={15} className="combo-arrow" />
-      {open && !disabled && <SuggestionList items={items} active={active} typed={text} allowCustom={allowCustom} onPick={pick} />}
+      {open && !disabled && <SuggestionList items={items} ai={ai} active={active} typed={text} allowCustom={allowCustom} onPick={pick} />}
     </div>
   )
 }
 
-export function MultiCombo({ field, options, value = [], onChange, placeholder = 'Select or type', allowCustom = true, disabled = false }) {
+export function MultiCombo({ field, options, value = [], onChange, placeholder = 'Select or type', allowCustom = true, disabled = false, label }) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const [active, setActive] = useState(-1)
   const all = useSuggestions(field, options, text, open)
   const items = all.filter((i) => !value.includes(i))
   items.closest = all.closest
+  const ai = useAiSuggestions({ enabled: allowCustom && !options && open && !!text.trim() && (all.closest || items.length < 3), field, label: label || labelOf(field), text })
+    .filter((i) => !value.includes(i))
   const inputRef = useRef(null)
 
   function add(item) {
@@ -160,7 +198,7 @@ export function MultiCombo({ field, options, value = [], onChange, placeholder =
           />
         )}
       </div>
-      {open && !disabled && <SuggestionList items={items} active={active} typed={text} allowCustom={allowCustom} onPick={add} />}
+      {open && !disabled && <SuggestionList items={items} ai={ai} active={active} typed={text} allowCustom={allowCustom} onPick={add} />}
     </div>
   )
 }
@@ -208,7 +246,7 @@ export function DictationButton({ onText, lang = 'en-US' }) {
 //   full stop appear under the box; Tab (or a click) completes them.
 const CHIPS_SHOWN = 6
 
-export function LongText({ field, value = '', onChange, rows = 3, placeholder = 'Type, pick a phrase or dictate' }) {
+export function LongText({ field, value = '', onChange, rows = 3, placeholder = 'Type, pick a phrase or dictate', label }) {
   const [phrases, setPhrases] = useState([])
   const [allChips, setAllChips] = useState(false)
   const [lang, setLang] = useState('en-US')
@@ -237,6 +275,12 @@ export function LongText({ field, value = '', onChange, rows = 3, placeholder = 
       if (hits.length) { fragment = tail; inline = hits }
     }
   }
+  // No phrase from the list fits: ask the AI to finish the sentence being typed
+  const sentenceCut = Math.max(value.lastIndexOf('.'), value.lastIndexOf('\n'), value.lastIndexOf('؟'))
+  const sentence = value.slice(sentenceCut + 1).replace(/^\s+/, '')
+  const aiIdeas = useAiSuggestions({ enabled: focused && !inline.length && !/[\s,]$/.test(value), field, label: label || labelOf(field), text: sentence, mode: 'continue', delay: 550 })
+  const fromAi = !inline.length && aiIdeas.length > 0
+  if (fromAi) { fragment = sentence; inline = aiIdeas }
   const complete = (phrase) => onChange(value.slice(0, value.length - fragment.length) + phrase)
 
   function onKeyDown(e) {
@@ -259,8 +303,9 @@ export function LongText({ field, value = '', onChange, rows = 3, placeholder = 
         </div>
       </div>
       {inline.length > 0 && (
-        <div className="inline-suggest">
+        <div className={'inline-suggest' + (fromAi ? ' ai' : '')}>
           <span className="kbd">Tab</span>
+          {fromAi && <Sparkles size={12} className="ai-icon" />}
           {inline.map((p, i) => <button type="button" key={p} className={i === 0 ? 'first' : ''} onMouseDown={(e) => { e.preventDefault(); complete(p) }}><Highlighted item={p} typed={fragment} /></button>)}
         </div>
       )}

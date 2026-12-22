@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react'
 import { Plus, Search, KeyRound, Pencil, Power, Copy, ChevronDown, ChevronUp, X, AlertTriangle } from 'lucide-react'
 import { Card, Tag, Segmented } from '../../components/ui.jsx'
 import { Loading, ErrorBox, Empty, Modal, useToast } from '../../components/feedback.jsx'
-import { Combo, Field } from '../../components/fields.jsx'
+import { Combo, Field, PasswordInput } from '../../components/fields.jsx'
 import PatientPicker from '../../components/PatientPicker.jsx'
 import { formatDate, formatDateTime } from '../../components/clinical.jsx'
 import { api } from '../../services/api.js'
@@ -247,7 +247,7 @@ function UserForm({ account, me, roles, onClose, onSaved }) {
           <Field label="Job title"><Combo field="staffTitle" value={form.title} onChange={set('title')} /></Field>
           {isNew && (
             <Field label="Password" hint="At least 8 characters with letters and numbers.">
-              <input className="field" type="password" autoComplete="new-password" value={form.password} onChange={(e) => set('password')(e.target.value)} required minLength={8} />
+              <PasswordInput autoComplete="new-password" value={form.password} onChange={(e) => set('password')(e.target.value)} required minLength={8} />
             </Field>
           )}
         </div>

@@ -154,3 +154,26 @@ export function highlightParts(item, typed) {
     { text: item.slice(at + term.length), hit: false },
   ].filter((p) => p.text)
 }
+
+// ---------- AI suggestions (fast model on the server) ----------
+// Asked only after the user pauses typing; answers are cached here and
+// on the server. Fails quietly: the local suggestions keep working.
+const aiCache = new Map()
+let aiOff = false // set when the server says AI is not configured
+
+export function aiSuggest({ field, label, text, mode = 'value', context }) {
+  const typed = (text || '').replace(/^\s+/, '')
+  if (aiOff || typed.replace(/\s/g, '').length < 2) return Promise.resolve([])
+  const key = `${mode}|${field}|${context || ''}|${typed.toLowerCase()}`
+  if (!aiCache.has(key)) {
+    const promise = api.post('/ai/suggest', { field, label, text: typed, mode, context })
+      .then((r) => {
+        if (r.source === 'none') aiOff = true
+        return r.suggestions || []
+      })
+      .catch(() => { aiCache.delete(key); return [] })
+    if (aiCache.size > 400) aiCache.delete(aiCache.keys().next().value)
+    aiCache.set(key, promise)
+  }
+  return aiCache.get(key)
+}

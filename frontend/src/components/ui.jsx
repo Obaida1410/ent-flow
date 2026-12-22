@@ -70,6 +70,7 @@ export function statusColor(status) {
     Active: 'soft-amber', Incomplete: 'soft-amber', Amber: 'amber', Soon: 'amber', Waiting: 'soft-amber',
     Red: 'red', Low: 'red', Urgent: 'red', 'Needs attention': 'red', 'Not started': 'red',
     'In visit': 'blue', 'Checked in': 'soft-blue',
+    Out: 'red', Expired: 'red', Expiring: 'amber', OK: 'green',
   }
   return colors[status] || ''
 }
