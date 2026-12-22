@@ -14,6 +14,14 @@ A clinic management system for an ear, nose and throat (ENT) clinic.
 - **Database:** SQLite through Node's built-in `node:sqlite` (`backend/data/ent-flow.db`), with migrations
 - **Documentation:** `docs/ENT-Flow-Technical-Documentation.pdf` (architecture, API, UML, ERD, tests, references)
 
+## What's new (v2.7)
+
+- Pharmacy orders: a prescription sent to a pharmacy gets a status (Received, Preparing, Ready or Out for delivery, Dispensed, Cannot fill, Cancelled), with prices, substitutes and a timeline
+- Pharmacy profile (address, hours, delivery) and photos of medicine boxes
+- Lab results with a date and a fixed unit for each test
+- Queue status by QR code, live page updates, and medical history at sign-up
+- Doctor's consent before the AI suggestions, ICD-11 diagnosis codes, ENT news by topic (PubMed)
+
 ## What's new (v2.6)
 
 - Roles tightened: reception registers patients and books; doctors read. New **pharmacist** role
