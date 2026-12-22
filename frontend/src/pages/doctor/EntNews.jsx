@@ -10,8 +10,10 @@
 // no commercial .com sites. The review date is stored in the JSON file; dates are
 // compared with today's date so items move from "Upcoming" to "Past".
 // =========================================================
-import { useState } from 'react'
-import { CalendarDays, MapPin, ExternalLink, Newspaper, BookOpen, FlaskConical, Globe2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { CalendarDays, MapPin, ExternalLink, Newspaper, BookOpen, FlaskConical, Globe2, Radio, SlidersHorizontal, RefreshCw, Check } from 'lucide-react'
+import { api } from '../../services/api.js'
+import { useToast } from '../../components/feedback.jsx'
 import { Card, Tag, Segmented } from '../../components/ui.jsx'
 import entNews from '../../content/ent-news.json'
 
@@ -73,34 +75,125 @@ function NewsItem({ n }) {
 }
 
 export default function EntNews() {
-  const [view, setView] = useState('Conferences')
+  const toast = useToast()
+  const [view, setView] = useState('Live research')
   const [when, setWhen] = useState('Upcoming')
+  const [topics, setTopics] = useState([])        // all topics [{key, label}]
+  const [chosen, setChosen] = useState(null)      // this doctor's topics
+  const [picking, setPicking] = useState(false)
+  const [live, setLive] = useState(null)
+  const [liveError, setLiveError] = useState('')
   const today = todayIso()
+
+  useEffect(() => { api.get('/news/topics').then((r) => { setTopics(r.topics); setChosen(r.chosen) }).catch(() => setChosen([])) }, [])
+  function loadLive() {
+    setLive(null); setLiveError('')
+    api.get('/news/live').then(setLive).catch((err) => setLiveError(err.message || 'Live news is not available'))
+  }
+  useEffect(() => { if (chosen) loadLive() }, [chosen]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function saveTopics(list) {
+    try { const r = await api.put('/news/topics', { topics: list }); setChosen(r.topics); setPicking(false); toast.success('Topics saved') } catch (err) { toast.error(err) }
+  }
+
+  const mine = chosen && chosen.length ? chosen : null
   const conferences = CONFERENCES
     .filter((c) => (when === 'Upcoming' ? c.end >= today : when === 'Past' ? c.end < today : true))
+    .filter((c) => !mine || !c.topics || c.topics.some((t) => mine.includes(t)))
     .sort((a, b) => (when === 'Past' ? b.start.localeCompare(a.start) : a.start.localeCompare(b.start)))
   const news = [...NEWS].sort((a, b) => b.date.localeCompare(a.date))
+  const labelOf = (k) => (topics.find((t) => t.key === k) || {}).label || k
 
   return (
     <div className="col" style={{ gap: 16 }}>
       <div className="row between center wrap">
         <div>
           <h1 className="row center" style={{ gap: 10 }}><Newspaper size={24} color="var(--blue)" /> ENT news &amp; conferences</h1>
-          <p className="muted">What is happening in otolaryngology. Sources: AAO-HNS, WHO, NIH and the congress organisers (no commercial sites). Reviewed {fmt(REVIEWED_ON, { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
+          <p className="muted">Live research from PubMed, conferences and guideline news, filtered by your topics.</p>
         </div>
-        <Segmented options={['Conferences', 'Latest news']} value={view} onChange={setView} />
+        <Segmented options={['Live research', 'Conferences', 'Guidelines & news']} value={view} onChange={setView} />
       </div>
+
+      <Card className="topic-bar">
+        <div className="row between center wrap" style={{ gap: 10 }}>
+          <div className="row center wrap" style={{ gap: 6 }}>
+            <SlidersHorizontal size={15} color="var(--blue)" /><b style={{ fontSize: 13 }}>My topics:</b>
+            {chosen === null ? <span className="small">…</span> : chosen.length ? chosen.map((k) => <span key={k} className="topic-chip on">{labelOf(k)}</span>) : <span className="small">All topics</span>}
+          </div>
+          <button className="btn small outline" onClick={() => setPicking(!picking)}>{picking ? 'Close' : 'Choose topics'}</button>
+        </div>
+        {picking && <TopicPicker topics={topics} chosen={chosen || []} onSave={saveTopics} />}
+      </Card>
+
+      {view === 'Live research' && (
+        <>
+          <div className="live-source">
+            <Radio size={14} /> <b>Live API:</b> {live ? live.source.name : 'PubMed (NCBI E-utilities)'}
+            <span className="small">· new ENT papers from the last 60 days in 12 ENT journals · cached 1 hour{live && live.fetchedAt ? ` · fetched ${new Date(live.fetchedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}</span>
+            <a className="small" href="https://www.ncbi.nlm.nih.gov/books/NBK25501/" target="_blank" rel="noreferrer noopener">API docs</a>
+            <button className="icon-plain" title="Refresh" onClick={loadLive}><RefreshCw size={13} /></button>
+          </div>
+          {liveError && <div className="state empty">Live news is not available right now ({liveError}). The conference and guideline lists still work.</div>}
+          {!live && !liveError && <div className="state empty">Loading the latest papers…</div>}
+          {live && live.failedTopics.length > 0 && <p className="small">PubMed did not answer for: {live.failedTopics.map(labelOf).join(', ')}.</p>}
+          {live && <div className="news-grid">{live.items.map((a) => <Paper key={a.pmid} a={a} label={labelOf(a.topic)} />)}</div>}
+          {live && !live.items.length && !liveError && <div className="state empty">No new papers for these topics in the last 60 days.</div>}
+        </>
+      )}
 
       {view === 'Conferences' && (
         <>
           <div className="filter-pills"><Segmented options={['Upcoming', 'Past', 'All']} value={when} onChange={setWhen} /></div>
           <div className="news-grid">{conferences.map((c) => <Conference key={c.title} c={c} />)}</div>
-          {conferences.length === 0 && <div className="state empty">No conferences in this list.</div>}
+          {conferences.length === 0 && <div className="state empty">No conferences in this list for your topics.</div>}
+          <p className="small">Conferences: there is no public API for ENT congress dates, so this list is curated from the organisers' official pages (reviewed {fmt(REVIEWED_ON, { day: 'numeric', month: 'long', year: 'numeric' })}). "Upcoming" / "Past" is worked out from today's date.</p>
         </>
       )}
-      {view === 'Latest news' && <div className="news-grid">{news.map((n) => <NewsItem key={n.title} n={n} />)}</div>}
+      {view === 'Guidelines & news' && (
+        <>
+          <div className="news-grid">{news.map((n) => <NewsItem key={n.title} n={n} />)}</div>
+          <p className="small">Sources: AAO-HNS, WHO and NIH official pages (no commercial sites). Reviewed {fmt(REVIEWED_ON, { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
+        </>
+      )}
 
       <p className="small">Dates and details come from the linked official pages; confirm on the organiser's site before travelling or registering.</p>
     </div>
+  )
+}
+
+function TopicPicker({ topics, chosen, onSave }) {
+  const [list, setList] = useState(chosen)
+  const toggle = (k) => setList((l) => (l.includes(k) ? l.filter((x) => x !== k) : [...l, k]))
+  return (
+    <div className="mt">
+      <div className="row wrap" style={{ gap: 6 }}>
+        {topics.map((t) => (
+          <button key={t.key} className={'topic-chip' + (list.includes(t.key) ? ' on' : '')} onClick={() => toggle(t.key)}>
+            {list.includes(t.key) && <Check size={12} />} {t.label}
+          </button>
+        ))}
+      </div>
+      <div className="row mt" style={{ gap: 8 }}>
+        <button className="btn small" onClick={() => onSave(list)}>Save my topics</button>
+        <span className="small">Saved to your account. No topic chosen = all topics.</span>
+      </div>
+    </div>
+  )
+}
+
+function Paper({ a, label }) {
+  return (
+    <Card>
+      <div className="news-card">
+        <div className="row between center">
+          <Tag color="soft-blue"><FlaskConical size={11} /> {label}</Tag>
+          <span className="small">{a.date ? fmt(a.date, { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</span>
+        </div>
+        <b style={{ fontSize: 13.5, lineHeight: 1.4 }}>{a.title}</b>
+        <div className="small">{a.authors}</div>
+        <div className="small"><i>{a.journal}</i></div>
+        <a className="news-source" href={a.url} target="_blank" rel="noreferrer noopener"><ExternalLink size={12} /> PubMed {a.pmid}</a>
+      </div>
+    </Card>
   )
 }

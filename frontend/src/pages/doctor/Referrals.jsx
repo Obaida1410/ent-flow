@@ -127,15 +127,16 @@ function ReferralDetail({ referral, user, onSaved }) {
     }
   }
 
-  function exportBundle() {
-    const bundle = buildReferralBundle({ record, referral, letter })
-    downloadJson(bundle, `referral-${referral.id}-fhir.json`)
+  function exportBundle(full = false) {
+    const bundle = buildReferralBundle({ record, referral, letter, full })
+    downloadJson(bundle, `referral-${referral.id}-${full ? 'full-record' : 'letter'}-fhir.json`)
+    api.post(`/patients/${referral.patientId}/record-export`, { referralId: referral.id, scope: full ? 'full' : 'referral' }).catch(() => {})
   }
 
   if (error) return <div className="grow"><ErrorBox error={error} /></div>
   if (!record) return <div className="grow"><Loading /></div>
 
-  const exported = ['Patient', 'Encounter', 'Condition', 'AllergyIntolerance', 'MedicationStatement', 'Observation (audiogram)', 'DocumentReference (letter)']
+  const exported = ['Patient', 'Encounter', 'Condition', 'AllergyIntolerance', 'MedicationStatement', 'Observation (audiogram, labs)', 'DocumentReference (letter, history + intake)']
   return (
     <>
       <Card style={{ flex: 1, padding: 32, lineHeight: 1.6 }}>
@@ -162,7 +163,11 @@ function ReferralDetail({ referral, user, onSaved }) {
             {exported.map((name) => <div key={name} className="row center"><Check size={13} /> {name}</div>)}
           </div>
           <p className="small mt">Only the parts present in the record are included.</p>
-          <button className="btn white full mt" onClick={exportBundle}><Download size={13} /> Export bundle</button>
+          <button className="btn white full mt" onClick={() => exportBundle(false)}><Download size={13} /> Letter + latest visit</button>
+          <button className="btn white full mt" onClick={() => exportBundle(true)} title="All visits, lab results with units and dates, patient history and the latest intake">
+            <Download size={13} /> Full record
+          </button>
+          <p className="small mt">Full record adds every visit, lab results ({(record.labs || []).length}), patient history and the latest intake, so the other clinic does not repeat the intake.</p>
         </Card>
         {canEdit && (editing
           ? <button className="btn" onClick={() => save()}><Save size={13} /> Save letter</button>

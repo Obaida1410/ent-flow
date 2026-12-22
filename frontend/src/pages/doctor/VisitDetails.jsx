@@ -124,7 +124,7 @@ function VisitSummaryCard({ visit }) {
   }
   for (const key of ['tonsils', 'weber', 'mallampati']) if (sheet[key]) tags.push(sheet[key])
   for (const f of visit.examFindings || []) tags.push(f.finding + (f.location ? `, ${f.location}` : ''))
-  const observation = [note['Ear exam'], note['Nose, throat']].filter(Boolean).join(' ')
+  const observation = [['Ear', note['Ear exam']], ['Nose', note['Nose exam'] || note['Nose, throat']], ['Throat', note['Throat exam']], ['Larynx & neck', note['Larynx & neck exam']]].filter(([, t]) => t).map(([k, t]) => `${k}: ${t}`).join(' · ')
   return (
     <Card>
       <h2>Summary</h2>

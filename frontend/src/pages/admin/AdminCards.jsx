@@ -18,7 +18,7 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 
 export function ClinicHoursCard() {
   const toast = useToast()
-  const settings = useLoad(() => api.get('/settings/clinic'), [])
+  const settings = useLoad(() => api.get('/settings/clinic'), [], { live: false })
   const [form, setForm] = useState(null)
   useEffect(() => { if (settings.data) setForm(settings.data.hours) }, [settings.data])
   if (!form) return null
@@ -54,7 +54,7 @@ export function ClinicHoursCard() {
 
 export function SupplierCard() {
   const toast = useToast()
-  const settings = useLoad(() => api.get('/settings/clinic'), [])
+  const settings = useLoad(() => api.get('/settings/clinic'), [], { live: false })
   const [form, setForm] = useState(null)
   useEffect(() => { if (settings.data) setForm(settings.data.supplier || { name: '', phone: '', email: '' }) }, [settings.data])
   if (!form) return null

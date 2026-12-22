@@ -7,7 +7,8 @@
 // never stored).
 // =========================================================
 import { useEffect, useState } from 'react'
-import { Plus, UserPlus, MoreHorizontal, RefreshCw } from 'lucide-react'
+import { Plus, UserPlus, MoreHorizontal, RefreshCw, QrCode } from 'lucide-react'
+import { QueueQr, queueLink } from '../patient/QueueStatus.jsx'
 import { Card, Tag, Segmented, statusColor } from '../../components/ui.jsx'
 import { Loading, ErrorBox, Empty, Modal, useToast } from '../../components/feedback.jsx'
 import { Combo, Field } from '../../components/fields.jsx'
@@ -29,6 +30,7 @@ const FILTERS = {
 }
 
 export default function LiveQueue() {
+  const [qrFor, setQrFor] = useState(null) // v2.7: queue QR code for one appointment
   const toast = useToast()
   const [tab, setTab] = useState('All')
   const [editing, setEditing] = useState(null)       // appointment being changed, or {} for a new booking
@@ -133,6 +135,7 @@ export default function LiveQueue() {
                         {row.status === 'Booked' && <button className="btn small" onClick={() => setStatus(row, 'Checked in')}>Check in</button>}
                         {row.status === 'Checked in' && <button className="btn small outline" onClick={() => setStatus(row, 'Waiting')}>Waiting</button>}
                         {['Booked', 'Checked in', 'Waiting'].includes(row.status) && <button className="btn small outline" onClick={() => setStatus(row, 'No-show')}>No-show</button>}
+                        {!['Completed', 'Cancelled', 'No-show'].includes(row.status) && <button className="btn small outline" title="Queue QR code for the patient" onClick={() => setQrFor(row)}><QrCode size={14} /></button>}
                         <button className="btn small outline" title="Change appointment" onClick={() => setEditing(row)}><MoreHorizontal size={14} /></button>
                       </div>
                     </td>
@@ -155,6 +158,7 @@ export default function LiveQueue() {
         <button className="btn outline" onClick={() => setAddingPatient(true)}><UserPlus size={14} /> Add patient</button>
       </div>
 
+      {qrFor && <QueueQrModal appointment={qrFor} onClose={() => setQrFor(null)} />}
       {editing && (
         <AppointmentForm initial={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh() }} />
       )}
@@ -320,6 +324,22 @@ function BillModal({ visit, onClose, onSaved }) {
           <button className="btn outline" onClick={onClose}>Cancel</button>
           <button className="btn" disabled={busy || items.some((i) => !i.name || i.amount === '') || (needsApproval && !selfPay)} onClick={save}>{busy ? 'Saving…' : 'Save as paid'}</button>
         </div>
+      </div>
+    </Modal>
+  )
+}
+
+// v2.7: the patient scans this to follow the queue (number, who is with the doctor, wait)
+function QueueQrModal({ appointment, onClose }) {
+  const toast = useToast()
+  const [code, setCode] = useState(null)
+  useEffect(() => { api.get(`/appointments/${appointment.id}/queue-code`).then((r) => setCode(r.code)).catch((err) => toast.error(err)) }, [appointment.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Modal title={`Queue QR: ${appointment.patientName}`} onClose={onClose} width={380}
+      footer={<><button className="btn outline" onClick={() => { navigator.clipboard.writeText(queueLink(code)).then(() => toast.success('Link copied')) }} disabled={!code}>Copy link</button><button className="btn" onClick={() => window.print()}>Print</button></>}>
+      <div className="col center" style={{ alignItems: 'center', gap: 10 }}>
+        {code ? <QueueQr code={code} size={200} caption="Scan to see your number, who the doctor is with and the expected wait." /> : <Loading />}
+        <p className="small" style={{ textAlign: 'center' }}>The page shows numbers and the doctor only. It updates every 30 seconds. The link can also be sent on WhatsApp.</p>
       </div>
     </Modal>
   )

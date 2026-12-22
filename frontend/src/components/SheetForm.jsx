@@ -14,7 +14,7 @@ import { Combo, MultiCombo, LongText } from './fields.jsx'
 import { Loading, ErrorBox } from './feedback.jsx'
 
 let schemaPromise = null
-function loadSchema() {
+export function loadSchema() {
   if (!schemaPromise) schemaPromise = api.get('/reference/sheet').catch((error) => { schemaPromise = null; throw error })
   return schemaPromise
 }
@@ -79,9 +79,12 @@ export default function SheetForm({ part, value, onChange, sections: only }) {
   return (
     <div className="col" style={{ gap: 14 }}>
       {sections.map((section) => (
-        <div key={section.id} className="card sheet-section">
+        <div key={section.id} id={'sheet-' + section.id} className={'card sheet-section' + (section.group ? ' in-group' : '')}>
           <div className="row between center">
-            <h3 className="sheet-title">{section.title}</h3>
+            <div>
+              {section.group && <div className="sheet-eyebrow">{section.group}</div>}
+              <h3 className="sheet-title">{section.title}</h3>
+            </div>
             {section.figure && FIGURES[section.figure] && (
               <div className="sheet-figure"><img src={FIGURES[section.figure].img} alt="" /><span className="small">{FIGURES[section.figure].caption}</span></div>
             )}

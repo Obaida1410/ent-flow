@@ -17,6 +17,7 @@
 import { useEffect } from 'react'
 import useNavigation from './useNavigation.js'
 import { api } from './services/api.js'
+import { startLive, stopLive } from './services/live.js'
 import Login from './pages/Login.jsx'
 import AppShell from './components/Layout.jsx'
 import ChangePassword from './components/ChangePassword.jsx'
@@ -28,10 +29,11 @@ import { useAuth } from './context/AuthContext.jsx'
 import { useClinic } from './context/ClinicContext.jsx'
 
 // Every page component that exists in the code (loaded with the app)
-const FOUND = import.meta.glob(['./pages/doctor/*.jsx', './pages/nurse/*.jsx', './pages/reception/*.jsx', './pages/admin/*.jsx', './pages/pharmacy/*.jsx', './pages/patient/PatientApp.jsx'], { eager: true })
+const FOUND = import.meta.glob(['./pages/doctor/*.jsx', './pages/nurse/*.jsx', './pages/reception/*.jsx', './pages/admin/*.jsx', './pages/pharmacy/*.jsx', './pages/patient/PatientApp.jsx', './pages/patient/QueueStatus.jsx'], { eager: true })
 // v2.6: clinic hours for the booking screens (front-desk module) and the
 // public prescription check page (pharmacy module), when they are merged
 const SLOTS = import.meta.glob('./components/schedule/slots.js', { eager: true })['./components/schedule/slots.js']
+const QueueStatusPage = FOUND['./pages/patient/QueueStatus.jsx'] ? FOUND['./pages/patient/QueueStatus.jsx'].default : null
 const PharmacyVerify = FOUND['./pages/pharmacy/PharmacyVerify.jsx'] ? FOUND['./pages/pharmacy/PharmacyVerify.jsx'].default : null
 
 // Page id (from menus.js) -> the file that draws it
@@ -42,7 +44,7 @@ const PAGE_FILES = {
   referrals: './pages/doctor/Referrals.jsx', surgery: './pages/doctor/BeforeSurgery.jsx', news: './pages/doctor/EntNews.jsx',
   nurse: './pages/nurse/NurseWorkspace.jsx', scan: './pages/nurse/DocumentScan.jsx', stock: './pages/nurse/Stock.jsx', queue: './pages/reception/LiveQueue.jsx',
   owner: './pages/admin/Overview.jsx', users: './pages/admin/UserManagement.jsx', audit: './pages/admin/AuditLogs.jsx',
-  pharmacy: './pages/pharmacy/PharmacyDesk.jsx',
+  pharmacy: './pages/pharmacy/PharmacyDesk.jsx', pharmacyProfile: './pages/pharmacy/PharmacyProfile.jsx',
 }
 const PAGES = Object.fromEntries(Object.entries(PAGE_FILES).filter(([, file]) => FOUND[file]).map(([id, file]) => [id, FOUND[file].default]))
 const PatientApp = FOUND['./pages/patient/PatientApp.jsx'] ? FOUND['./pages/patient/PatientApp.jsx'].default : null
@@ -54,7 +56,11 @@ function NotYet({ text }) {
 // The page a prescription QR code opens (/rx/<token>): public, no sign-in
 const RX_TOKEN = (window.location.pathname.match(/^\/rx\/([0-9a-f]{32})$/i) || [])[1]
 
+// v2.7: the page the queue QR code opens (/queue/<appointment>.<signature>)
+const QUEUE_CODE = (window.location.pathname.match(/^\/queue\/([A-Za-z0-9-]+\.[0-9a-f]{20})$/) || [])[1]
+
 export default function App() {
+  if (QUEUE_CODE && QueueStatusPage) return <QueueStatusPage code={QUEUE_CODE} />
   if (RX_TOKEN && PharmacyVerify) return <PharmacyVerify token={RX_TOKEN.toLowerCase()} />
   return <ClinicApp />
 }
@@ -63,6 +69,13 @@ function ClinicApp() {
   const { user, checking, logout } = useAuth()
   const clinic = useClinic()
   const nav = useNavigation()
+
+  // v2.7: live updates while signed in
+  useEffect(() => {
+    if (!user) return undefined
+    startLive()
+    return () => stopLive()
+  }, [user])
 
   // Clinic hours (admin settings) for every booking screen
   useEffect(() => {

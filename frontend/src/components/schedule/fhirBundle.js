@@ -4,8 +4,9 @@
 // record returned by GET /api/patients/:id/record, so another system
 // can import the patient, the visit, diagnoses, allergies, medicines,
 // the latest audiogram and the referral letter.
-// Codes: diagnoses carry their ICD-10 code when the text contains one,
-// e.g. "Acute otitis externa (H60.5)".
+// Codes: diagnoses carry their ICD-11 MMS code when the text contains one,
+// e.g. "Benign paroxysmal positional vertigo (AB31.2)". Older notes that
+// still hold an ICD-10 code are exported with the ICD-10 system.
 // =========================================================
 
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(16).slice(2) + Date.now().toString(16))
@@ -18,17 +19,21 @@ function toBase64(text) {
   return btoa(binary)
 }
 
+const ICD11 = /\(([0-9A-HJ-NP-Z][A-HJ-NP-Z][0-9][0-9A-HJ-NP-Z](?:\.[0-9A-HJ-NP-Z]{1,2})?)\)\s*$/
+const ICD10 = /\(([A-Z]\d{2}(?:\.\d+)?)[^)]*\)\s*$/
+
 function icdCoding(label) {
-  const match = /\(([A-Z]\d{2}(?:\.\d+)?)[^)]*\)\s*$/.exec(label)
   const display = label.replace(/\s*\([^)]*\)\s*$/, '')
-  return match
-    ? { coding: [{ system: 'http://hl7.org/fhir/sid/icd-10', code: match[1], display }], text: display }
-    : { text: label }
+  const m11 = ICD11.exec(label)
+  if (m11) return { coding: [{ system: 'http://id.who.int/icd/release/11/mms', version: '2025-01', code: m11[1], display }], text: display }
+  const m10 = ICD10.exec(label)
+  if (m10) return { coding: [{ system: 'http://hl7.org/fhir/sid/icd-10', code: m10[1], display }], text: display }
+  return { text: label }
 }
 
 const FREQUENCIES = [250, 500, 1000, 2000, 4000, 8000]
 
-export function buildReferralBundle({ record, referral, letter }) {
+export function buildReferralBundle({ record, referral, letter, full = false }) {
   const entries = []
   const add = (resource) => {
     const id = uuid()
@@ -47,9 +52,13 @@ export function buildReferralBundle({ record, referral, letter }) {
     contact: p.isChild && p.guardianName ? [{ relationship: [{ text: p.guardianRelation || 'Guardian' }], name: { text: p.guardianName }, telecom: p.guardianPhone ? [{ system: 'phone', value: p.guardianPhone }] : undefined }] : undefined,
   })
 
-  const visit = (record.visits || [])[0]
+  // v2.7: "full" sends every visit (not only the latest), lab results,
+  // the patient history and the latest intake answers, so the receiving
+  // clinic does not need to repeat the intake.
+  const visitsOut = full ? (record.visits || []) : (record.visits || []).slice(0, 1)
   let encounterRef
-  if (visit) {
+  let firstEncounterRef
+  for (const visit of visitsOut) {
     encounterRef = add({
       resourceType: 'Encounter',
       status: visit.status === 'Completed' ? 'finished' : 'in-progress',
@@ -67,9 +76,12 @@ export function buildReferralBundle({ record, referral, letter }) {
         code: icdCoding(d),
         subject: { reference: patientRef },
         encounter: { reference: encounterRef },
+        recordedDate: visit.visitDate || undefined,
       })
     }
+    if (!firstEncounterRef) firstEncounterRef = encounterRef
   }
+  encounterRef = firstEncounterRef
 
   for (const a of record.allergies || []) {
     add({
@@ -94,6 +106,28 @@ export function buildReferralBundle({ record, referral, letter }) {
     add({ resourceType: 'Observation', status: 'final', code: { text: 'Pure-tone audiogram' }, subject: { reference: patientRef }, effectiveDateTime: audiogram.testDate, component })
   }
 
+  if (full) {
+    // Lab results: value, the fixed unit and the date of the test
+    for (const l of record.labs || []) {
+      add({
+        resourceType: 'Observation', status: 'final',
+        category: [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/observation-category', code: 'laboratory' }] }],
+        code: { text: l.testName }, subject: { reference: patientRef }, effectiveDateTime: l.takenAt,
+        ...(l.value !== null && l.value !== undefined ? { valueQuantity: { value: l.value, unit: l.unit } } : { valueString: l.valueText }),
+        note: l.note ? [{ text: l.note }] : undefined,
+      })
+    }
+    // Patient history and the latest intake answers, as readable text
+    const summary = historyText(record)
+    if (summary) {
+      add({
+        resourceType: 'DocumentReference', status: 'current', type: { text: 'Patient history and intake' },
+        subject: { reference: patientRef }, date: new Date().toISOString(),
+        content: [{ attachment: { contentType: 'text/plain; charset=utf-8', title: 'Patient history and intake', data: toBase64(summary) } }],
+      })
+    }
+  }
+
   add({
     resourceType: 'DocumentReference',
     status: 'current',
@@ -106,6 +140,29 @@ export function buildReferralBundle({ record, referral, letter }) {
   })
 
   return { resourceType: 'Bundle', type: 'collection', timestamp: new Date().toISOString(), entry: entries }
+}
+
+const show = (v) => (Array.isArray(v) ? v.join(', ') : typeof v === 'object' && v ? Object.entries(v).map(([k, x]) => `${k}: ${x}`).join('; ') : String(v))
+const label = (k) => k.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase())
+
+// Plain-text history (personal, past, family) + latest intake answers
+export function historyText(record) {
+  const lines = []
+  const h = (record.history && record.history.data) || {}
+  const hk = Object.keys(h).filter((k) => h[k] !== '' && h[k] !== null && !(Array.isArray(h[k]) && !h[k].length))
+  if (hk.length) {
+    lines.push('PATIENT HISTORY' + (record.history.updatedAt ? ` (updated ${record.history.updatedAt.slice(0, 10)})` : ''))
+    for (const k of hk) lines.push(`- ${label(k)}: ${show(h[k])}`)
+  }
+  const a = record.intake && record.intake.answers
+  if (a) {
+    lines.push('', `LATEST INTAKE (${String(record.intake.createdAt || '').slice(0, 10)}, ${a.source || 'patient'})`)
+    for (const k of Object.keys(a).filter((x) => !['consent', 'source'].includes(x))) {
+      if (a[k] === '' || a[k] === null || (Array.isArray(a[k]) && !a[k].length)) continue
+      lines.push(`- ${label(k)}: ${show(a[k])}`)
+    }
+  }
+  return lines.join('\n').trim()
 }
 
 export function downloadJson(object, filename) {

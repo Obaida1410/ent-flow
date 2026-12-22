@@ -4,7 +4,7 @@
 // process (Lecture 4: Subjective -> Objective -> Assessment -> Plan):
 //   Medical sheet       the clinic's paper ENT sheet as structured fields
 //   Examination         mark ear / nose / throat pictures, add findings
-//   Conversation & note record and transcribe, structured note
+//   Conversation & note record and transcribe, structured note by organ
 //   Decision support    rules + AI suggestions, accepted or rejected
 //   Treatment plan      first, second and third line
 //   Summary             post-appointment summary, complete the visit
@@ -14,7 +14,8 @@ import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Calendar, ChevronDown, ChevronUp, Play } from 'lucide-react'
 import { Card, Tag, Avatar } from '../../components/ui.jsx'
 import ExamWorkspace from '../../components/ExamWorkspace.jsx'
-import SheetForm from '../../components/SheetForm.jsx'
+import SheetForm, { loadSchema } from '../../components/SheetForm.jsx'
+import SectionNav from '../../components/SectionNav.jsx'
 import { LongText } from '../../components/fields.jsx'
 import { Loading, ErrorBox, useToast } from '../../components/feedback.jsx'
 import { NeedPatient, formatDateTime, formatDate } from '../../components/clinical.jsx'
@@ -38,11 +39,24 @@ const SOAP = {
   'Treatment plan': { letter: 'P', hint: 'Plan: 1st, 2nd, 3rd line' },
   Summary: { letter: '✓', hint: 'Sign off the visit' },
 }
-const NOTE_FIELDS = ['Complaint', 'History', 'Ear exam', 'Nose, throat', 'Assessment', 'Plan']
-const NOTE_PHRASES = { Complaint: 'complaint', History: 'hpiPhrases', 'Ear exam': 'earOthers', 'Nose, throat': 'septum', Assessment: 'diagnosis', Plan: 'treatment' }
+// Structured note in sections by organ, in the same order as the medical sheet
+// (doctor's request): complaint & history, diagnosis, examination per organ, plan.
+const NOTE_SECTIONS = [
+  { key: 'Complaint', label: 'Complaint', group: 'Complaint & history', phrases: 'complaint' },
+  { key: 'History', label: 'History of present illness', group: 'Complaint & history', phrases: 'hpiPhrases' },
+  { key: 'Diagnosis', label: 'Diagnosis', phrases: 'diagnosis' },
+  { key: 'Ear exam', label: 'Ear', group: 'Examination', phrases: 'earOthers', exam: true },
+  { key: 'Nose exam', label: 'Nose', group: 'Examination', phrases: 'septum', exam: true },
+  { key: 'Throat exam', label: 'Throat (oropharynx)', group: 'Examination', phrases: 'tonsils', exam: true },
+  { key: 'Larynx & neck exam', label: 'Larynx, head & neck', group: 'Examination', phrases: 'indirectLaryngoscopy', exam: true },
+  { key: 'Plan', label: 'Treatment & follow-up', phrases: 'treatment' },
+]
+const NOTE_FIELDS = NOTE_SECTIONS.map((n) => n.key)
 // Which note field each exam area writes into
-const NOTE_FIELD_FOR_REGION = { ear: 'Ear exam', nose: 'Nose, throat', throat: 'Nose, throat' }
-const SECTION_TITLES = ['Complaint', 'Examination: Ear', 'Vestibular assessment', 'Nose', 'Oropharynx', 'Larynx & head & neck', 'Investigations', 'Treatment, follow-up and diagnosis']
+const NOTE_FIELD_FOR_REGION = { ear: 'Ear exam', nose: 'Nose exam', throat: 'Throat exam' }
+const noteId = (key) => 'note-' + key.toLowerCase().replace(/[^a-z]+/g, '-')
+const NOTE_NAV = [{ id: 'conversation-recorder', label: 'Conversation recording' }]
+  .concat(NOTE_SECTIONS.map((n) => ({ id: noteId(n.key), label: n.label, group: n.group ? 'Structured note: ' + n.group : 'Structured note' })))
 
 export default function Consultation({ onNavigate }) {
   const clinic = useClinic()
@@ -88,7 +102,7 @@ function StartVisit({ record }) {
 function VisitWorkspace({ visitId, record, reloadRecord, onNavigate }) {
   const toast = useToast()
   const { raise } = useAlerts()
-  const visitLoad = useLoad(() => api.get(`/visits/${visitId}`), [visitId])
+  const visitLoad = useLoad(() => api.get(`/visits/${visitId}`), [visitId], { live: false })
   const [tab, setTab] = useState(TABS[0])
   const [sheet, setSheet] = useState(null)
   const [note, setNote] = useState(null)
@@ -206,11 +220,7 @@ function VisitWorkspace({ visitId, record, reloadRecord, onNavigate }) {
       {/* Tabs are hidden, not removed, so marks and typing are kept when switching */}
       <div style={{ display: tab === 'Medical sheet' ? 'block' : 'none' }}>
         <div className="row" style={{ alignItems: 'flex-start' }}>
-          <div className="sheet-nav" style={{ width: 190, flex: 'none' }}>
-            <span className="small" style={{ padding: '0 10px 6px' }}>Sheet sections</span>
-            <button onClick={() => scrollToSection('Personal data')}>Patient history</button>
-            {SECTION_TITLES.map((title) => <button key={title} onClick={() => scrollToSection(title)}>{title}</button>)}
-          </div>
+          <div style={{ width: 200, flex: 'none' }}><SheetNav /></div>
           <div className="col grow">
             <PatientHistoryBlock patientId={patient.id} />
             <SheetForm part="visit" value={sheet} onChange={change(setSheet)} />
@@ -234,15 +244,22 @@ function VisitWorkspace({ visitId, record, reloadRecord, onNavigate }) {
       </div>
 
       <div className="row" style={{ alignItems: 'flex-start', display: tab === 'Conversation & note' ? 'flex' : 'none' }}>
-        <TranscriptPanel visitId={visit.id} patientId={patient.id} transcripts={transcripts} onReload={visitLoad.reload} noteFields={NOTE_FIELDS} onCopyToNote={copyToNote} />
-        <div className="col grow">
+        <div style={{ width: 200, flex: 'none' }}><SectionNav title="Conversation sections" items={NOTE_NAV} /></div>
+        <div className="col grow" style={{ gap: 14 }}>
+          <div id="conversation-recorder" className="row wrap" style={{ alignItems: 'flex-start' }}>
+            <TranscriptPanel visitId={visit.id} patientId={patient.id} transcripts={transcripts} onReload={visitLoad.reload} noteFields={NOTE_FIELDS} onCopyToNote={copyToNote} />
+          </div>
           <Card>
             <h3>Structured note</h3>
-            <div className="col mt" style={{ gap: 10 }}>
-              {NOTE_FIELDS.map((field) => (
-                <div key={field}>
-                  <label className="label">{field}</label>
-                  <LongText field={NOTE_PHRASES[field]} rows={field.includes('exam') || field === 'Nose, throat' ? 3 : 2} value={note[field]} placeholder="Not examined yet" onChange={(text) => updateNoteField(field, text)} />
+            <p className="small">In sections, like the medical sheet. Findings marked in the Examination tab are added to the right organ.</p>
+            <div className="col mt" style={{ gap: 14 }}>
+              {NOTE_SECTIONS.map((n, i) => (
+                <div key={n.key}>
+                  {n.group && (i === 0 || NOTE_SECTIONS[i - 1].group !== n.group) && <div className="sheet-eyebrow" style={{ marginBottom: 6 }}>{n.group}</div>}
+                  <div id={noteId(n.key)} className={n.group ? 'note-sub' : ''}>
+                    <label className="label">{n.label}</label>
+                    <LongText field={n.phrases} rows={n.exam ? 3 : 2} value={note[n.key]} placeholder={n.exam ? 'Not examined yet' : 'Not recorded yet'} onChange={(text) => updateNoteField(n.key, text)} />
+                  </div>
                 </div>
               ))}
             </div>
@@ -281,10 +298,15 @@ function VisitWorkspace({ visitId, record, reloadRecord, onNavigate }) {
   )
 }
 
-// Scrolls the sheet to the section whose heading has this title
-function scrollToSection(title) {
-  const heading = [...document.querySelectorAll('.sheet-title')].find((h) => h.textContent === title)
-  if (heading) heading.scrollIntoView({ behavior: 'smooth', block: 'start' })
+// Left list of the medical sheet: patient history, then the visit sections
+// from the sheet layout, the examinations grouped under "Examination"
+function SheetNav() {
+  const [sections, setSections] = useState(null)
+  useEffect(() => { loadSchema().then((schema) => setSections(schema.sections.filter((s) => s.part === 'visit'))).catch(() => setSections([])) }, [])
+  if (!sections) return null
+  const items = [{ id: 'sheet-patient-history', label: 'Patient history' }]
+    .concat(sections.map((s) => ({ id: 'sheet-' + s.id, label: s.title, group: s.group })))
+  return <SectionNav title="Sheet sections" items={items} />
 }
 
 // Personal data, past and family history: saved once per patient
@@ -296,7 +318,10 @@ function PatientHistoryBlock({ patientId }) {
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    api.get(`/patients/${patientId}/history`).then((h) => { setData(h.data); setUpdatedAt(h.updatedAt) }).catch((err) => toast.error(err))
+    let current = true
+    setData(null); setUpdatedAt(null) // never show the previous patient's history (drugs) while loading
+    api.get(`/patients/${patientId}/history`).then((h) => { if (current) { setData(h.data); setUpdatedAt(h.updatedAt) } }).catch((err) => toast.error(err))
+    return () => { current = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [patientId])
 
@@ -311,7 +336,7 @@ function PatientHistoryBlock({ patientId }) {
   }
 
   return (
-    <Card tone="sky">
+    <Card tone="sky" id="sheet-patient-history">
       <button className="row between center" style={{ width: '100%', border: 0, background: 'none', padding: 0 }} onClick={() => setOpen(!open)}>
         <div style={{ textAlign: 'start' }}>
           <h3>Patient history (personal, past, family)</h3>

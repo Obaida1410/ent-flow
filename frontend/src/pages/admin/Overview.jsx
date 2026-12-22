@@ -11,6 +11,7 @@ import { Loading, ErrorBox, Empty, useToast } from '../../components/feedback.js
 import { api } from '../../services/api.js'
 import useLoad from '../../hooks/useLoad.js'
 import { ClinicHoursCard, SupplierCard, PurchaseOrderButton } from './AdminCards.jsx'
+import SourcesCard from '../../components/SourcesCard.jsx'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const ROLE_NAMES = { doctor: 'Doctors', receptionist: 'Receptionists', nurse: 'Nurses / audiologists', patient: 'Patients / parents', admin: 'Administrators', pharmacist: 'Partner pharmacists' }
@@ -65,6 +66,7 @@ export default function Overview() {
         <div className="col" style={{ width: 380 }}>
           <StockAlertsCard currency={currency} />
           <ClinicHoursCard />
+          <SourcesCard startOpen />
           <SupplierCard />
 
           <Card>

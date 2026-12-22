@@ -5,7 +5,8 @@
 // from GET /api/dashboard/doctor.
 // =========================================================
 import { useState } from 'react'
-import { AlertTriangle, Sparkles, RefreshCw, Newspaper } from 'lucide-react'
+import SourcesCard from '../../components/SourcesCard.jsx'
+import { AlertTriangle, Sparkles, RefreshCw, Newspaper, ChevronRight } from 'lucide-react'
 import { Card, Tag, Avatar } from '../../components/ui.jsx'
 import { DonutChart } from '../../components/Charts.jsx'
 import { Loading, ErrorBox, Empty, useToast } from '../../components/feedback.jsx'
@@ -70,9 +71,10 @@ export default function Dashboard({ onNavigate }) {
         <button className="card news-teaser" style={{ textAlign: 'start', cursor: 'pointer' }} onClick={() => onNavigate('news')}>
           <div className="row center" style={{ gap: 10 }}>
             <div className="soft-icon"><Newspaper size={17} /></div>
-            <div className="grow"><b>ENT news &amp; conferences</b><div className="small">Guideline updates and upcoming meetings, with sources</div></div>
+            <div className="grow"><b>ENT news &amp; conferences</b><div className="small">Live PubMed research, conferences and guidelines for your topics</div></div>
           </div>
         </button>
+        <SourcesCard />
       </div>
     </div>
   )
@@ -158,48 +160,65 @@ function NextPatient({ next, onNavigate, onRefreshed }) {
 }
 
 // A month view of the current month, Monday first
+// v2.7: modern month card. Heat-tinted days (more appointments = deeper
+// blue), today highlighted, weekend (Fri/Sat) shaded, past days faded,
+// and a short summary of today / the rest of the month.
 function MiniCalendar({ today, calendar, onOpenDay }) {
-  const dayNames = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']
+  const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
   const [year, month, todayNumber] = today.split('-').map(Number)
   const first = new Date(year, month - 1, 1)
   const daysInMonth = new Date(year, month, 0).getDate()
   const emptyCells = (first.getDay() + 6) % 7   // Monday = 0
-  const monthName = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+  const monthName = first.toLocaleDateString('en-GB', { month: 'long' })
+  const weekday = new Date(year, month - 1, todayNumber).toLocaleDateString('en-GB', { weekday: 'long' })
 
   const cells = []
   for (let i = 0; i < emptyCells; i++) cells.push(null)
   for (let day = 1; day <= daysInMonth; day++) cells.push(day)
+  while (cells.length % 7) cells.push(null)
   const key = (day) => `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+  const counts = Object.values(calendar || {})
+  const max = Math.max(1, ...counts)
+  const todayCount = calendar[key(todayNumber)] || 0
+  let upcoming = 0
+  for (let d = todayNumber + 1; d <= daysInMonth; d++) upcoming += calendar[key(d)] || 0
+  const level = (n) => (n ? Math.min(4, Math.ceil((n / max) * 4)) : 0)
 
   return (
-    <Card>
-      <div className="row between center" style={{ marginBottom: 10 }}>
-        <h3>{monthName}</h3>
-        <button className="btn small outline" onClick={onOpenDay}>Open schedule</button>
+    <div className="card cal-card">
+      <div className="cal-head">
+        <div>
+          <div className="cal-month">{monthName} <span>{year}</span></div>
+          <div className="cal-today">{weekday}, {todayNumber} {monthName}</div>
+        </div>
+        <button className="cal-open" onClick={onOpenDay}>Open schedule <ChevronRight size={14} /></button>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4, textAlign: 'center' }}>
-        {dayNames.map((d) => <div key={d} className="small">{d}</div>)}
+      <div className="cal-stats">
+        <div><b>{todayCount}</b><span>today</span></div>
+        <div><b>{upcoming}</b><span>rest of month</span></div>
+        <div><b>{counts.reduce((a, b) => a + b, 0)}</b><span>this month</span></div>
+      </div>
+      <div className="cal-grid">
+        {dayNames.map((d, i) => <div key={d} className={'cal-dow' + (i === 4 || i === 5 ? ' wknd' : '')}>{d.slice(0, 2)}</div>)}
         {cells.map((day, index) => {
-          const isToday = day === todayNumber
-          const count = day ? calendar[key(day)] || 0 : 0
+          if (!day) return <div key={index} className="cal-cell empty" />
+          const count = calendar[key(day)] || 0
+          const col = index % 7
+          const cls = ['cal-cell', `lv${level(count)}`]
+          if (day === todayNumber) cls.push('today')
+          if (day < todayNumber) cls.push('past')
+          if (col === 4 || col === 5) cls.push('wknd')
           return (
-            <button
-              key={index}
-              disabled={!day}
-              title={count ? `${count} appointment${count > 1 ? 's' : ''}` : ''}
-              onClick={onOpenDay}
-              style={{
-                padding: '6px 0', border: 0, borderRadius: '50%', position: 'relative',
-                background: isToday ? '#2563eb' : 'transparent', color: isToday ? '#fff' : 'inherit', fontWeight: isToday ? 700 : 400,
-                cursor: day ? 'pointer' : 'default',
-              }}
-            >
-              {day || ''}
-              {count > 0 && <span style={{ position: 'absolute', bottom: 1, left: '50%', transform: 'translateX(-50%)', width: 4, height: 4, borderRadius: '50%', background: isToday ? '#fff' : '#2563eb' }} />}
+            <button key={index} className={cls.join(' ')} onClick={onOpenDay} title={count ? `${count} appointment${count > 1 ? 's' : ''}` : 'No appointments'}>
+              <span className="cal-num">{day}</span>
+              {count > 0 && <span className="cal-count">{count}</span>}
             </button>
           )
         })}
       </div>
-    </Card>
+      <div className="cal-legend">
+        <span>Fewer</span>{[1, 2, 3, 4].map((l) => <i key={l} className={`lv${l}`} />)}<span>More appointments</span>
+      </div>
+    </div>
   )
 }

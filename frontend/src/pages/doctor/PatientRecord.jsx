@@ -12,6 +12,7 @@ import { Combo, Field } from '../../components/fields.jsx'
 import { Loading, ErrorBox, Empty, Modal, useToast } from '../../components/feedback.jsx'
 import { NeedPatient, PatientCard, SummaryText, formatDate } from '../../components/clinical.jsx'
 import SheetForm from '../../components/SheetForm.jsx'
+import LabResults from '../../components/LabResults.jsx'
 import { DrugSearch } from '../../components/consultation/DrugSearch.jsx'
 import { api, fileObjectUrl, openProtectedFile } from '../../services/api.js'
 import { useClinic } from '../../context/ClinicContext.jsx'
@@ -37,7 +38,7 @@ export default function PatientRecord({ user, onNavigate }) {
   if (error) return <ErrorBox error={error} onRetry={reload} />
   if (!data) return null
 
-  const { patient, allergies, medications, history, visits, audiograms, documents, summaries, intake } = data
+  const { patient, allergies, medications, history, visits, audiograms, documents, summaries, intake, labs = [] } = data
   const diagnoses = visits.filter((v) => v.diagnosis)
 
   async function startConsultation() {
@@ -186,6 +187,7 @@ export default function PatientRecord({ user, onNavigate }) {
             </>
           ) : <p className="small mt">No audiogram recorded.</p>}
         </Card>
+        <LabResults patientId={patientId} labs={labs} canWrite={['doctor', 'nurse'].includes(user.role)} onChanged={reload} />
         <Card>
           <h3 style={{ marginBottom: 8 }}>Recent files</h3>
           {documents.length === 0 && <p className="small">No files uploaded.</p>}
@@ -340,7 +342,7 @@ function MedicationModal({ patientId, onClose, onSaved }) {
         <Field label="Medicine">
           {name
             ? <div className="list-item"><Pill size={15} color="#2f74d6" /><b className="grow">{name}</b><button className="icon-plain" onClick={() => setName('')}><X size={14} /></button></div>
-            : <DrugSearch onPick={(drug) => { setName(drug.name); setDoses(drug.doses || []) }} />}
+            : <DrugSearch patientId={patientId} onPick={(drug) => { setName(drug.name); setDoses(drug.doses || []) }} />}
         </Field>
         <Field label="Dose and timing"><Combo options={doses.length ? doses : undefined} field={doses.length ? undefined : 'dose'} value={dose} onChange={setDose} /></Field>
       </div>

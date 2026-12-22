@@ -7,10 +7,11 @@
 // itself decides the role: the backend sends it back after sign-in.
 // =========================================================
 import { useState } from 'react'
-import { Stethoscope, HeartPulse, ClipboardList, User, Lock, Plus, ArrowLeft, Check, Ear, ShieldCheck } from 'lucide-react'
+import { Stethoscope, HeartPulse, ClipboardList, User, Lock, Plus, ArrowLeft, Check, Ear, ShieldCheck, Store } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { authApi } from '../services/api.js'
-import { Combo, Field } from '../components/fields.jsx'
+import { Combo, Field, Select, PasswordInput } from '../components/fields.jsx'
+import { HistoryForm, emptyHistory, historyAnswers } from './patient/Intake.jsx'
 
 const ROLES = [
   { id: 'doctor', label: 'Doctor', icon: Stethoscope, color: 'sky' },
@@ -18,7 +19,10 @@ const ROLES = [
   { id: 'nurse', label: 'Assistant', icon: HeartPulse, color: 'sky' },
   { id: 'patient', label: 'Patient', icon: User, color: 'green' },
   { id: 'admin', label: 'Administrator', icon: ShieldCheck, color: 'inner' },
+  { id: 'pharmacist', label: 'Pharmacy', icon: Store, color: 'green' },
 ]
+// Example username shown in the box for each role
+const USERNAME_HINT = { doctor: 'dr.mohammed', receptionist: 'hana.samir', nurse: 'nurse.amira', admin: 'admin', pharmacist: 'pharmacy.nile' }
 
 export default function Login({ navButtons }) {
   const { login, notice } = useAuth()
@@ -65,7 +69,7 @@ export default function Login({ navButtons }) {
         <h1>Welcome</h1>
         <p className="muted" style={{ margin: '6px 0 22px' }}>Sign in with your account. Your role comes from your account.</p>
 
-        <div className="grid-4" style={{ gridTemplateColumns: 'repeat(5, 1fr)' }}>
+        <div className="grid-4" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
           {ROLES.map((r) => {
             const Icon = r.icon
             const selected = r.id === role
@@ -93,7 +97,7 @@ export default function Login({ navButtons }) {
             <input
               className="field"
               autoComplete="username"
-              placeholder={isPatient ? '+201012345678' : 'dr.mohammed'}
+              placeholder={isPatient ? '+201012345678' : USERNAME_HINT[role] || 'dr.mohammed'}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
@@ -142,15 +146,19 @@ function CreateProfile({ onBack, onRegistered }) {
   })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // v2.7: sign-up has two steps: details, then medical history + consent
+  const [step, setStep] = useState(1)
+  const [history, setHistory] = useState(emptyHistory)
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }))
   const input = (key, props = {}) => <input className="field" value={form[key]} onChange={(e) => set(key)(e.target.value)} {...props} />
 
   async function submit(e) {
     e.preventDefault()
     setError('')
+    if (step === 1) { setStep(2); return }
     setBusy(true)
     try {
-      const body = { ...form }
+      const body = { ...form, history: historyAnswers(history) }
       for (const key of Object.keys(body)) if (body[key] === '') body[key] = null
       const result = await authApi.registerPatient(body)
       // The new account signs in straight away
@@ -163,12 +171,25 @@ function CreateProfile({ onBack, onRegistered }) {
   }
 
   return (
-    <form className="card col" style={{ width: 420, padding: 28, flex: 'none', alignSelf: 'flex-start' }} onSubmit={submit}>
-      <button type="button" className="nav-item" onClick={onBack} style={{ width: 'auto' }}>
-        <ArrowLeft size={16} /> Back to sign in
+    <form className="card col" style={{ width: step === 1 ? 420 : 640, maxWidth: '100%', padding: 28, flex: 'none', alignSelf: 'flex-start' }} onSubmit={submit}>
+      <button type="button" className="nav-item" onClick={step === 1 ? onBack : () => setStep(1)} style={{ width: 'auto' }}>
+        <ArrowLeft size={16} /> {step === 1 ? 'Back to sign in' : 'Back to details'}
       </button>
       <h2>Create new profile</h2>
-      <p className="muted">For new patients. Takes about 2 minutes.</p>
+      <p className="muted">Step {step} of 2: {step === 1 ? 'personal details' : 'medical history and consent'}. Takes about 3 minutes.</p>
+      {step === 2 && (
+        <>
+          <p className="small">Filled once. Later, &ldquo;Before visit&rdquo; only asks for updates or new information. The doctor checks the answers with you.</p>
+          <HistoryForm lang="en" value={history} onChange={setHistory} />
+          <label className="row center small">
+            <input type="checkbox" checked={form.consent} onChange={(e) => set('consent')(e.target.checked)} required />
+            I agree to the clinic privacy notice and consent terms, and that the clinic may use these answers in the medical record.
+          </label>
+          {error && <div className="state error" role="alert">{error}</div>}
+          <button className="btn full" disabled={busy}>{busy ? 'Creating…' : 'Create profile'}</button>
+        </>
+      )}
+      {step === 1 && (<>
 
       <Field label={form.isChild ? "Child's full name" : 'Full name'}>{input('fullName', { required: true })}</Field>
       <div className="grid-2">
@@ -199,12 +220,9 @@ function CreateProfile({ onBack, onRegistered }) {
         {input('password', { type: 'password', required: true, minLength: 8, autoComplete: 'new-password' })}
       </Field>
 
-      <label className="row center small">
-        <input type="checkbox" checked={form.consent} onChange={(e) => set('consent')(e.target.checked)} required />
-        I agree to the clinic privacy notice and consent terms.
-      </label>
       {error && <div className="state error" role="alert">{error}</div>}
-      <button className="btn full" disabled={busy}>{busy ? 'Creating…' : 'Create profile'}</button>
+      <button className="btn full">Next: medical history</button>
+      </>)}
     </form>
   )
 }

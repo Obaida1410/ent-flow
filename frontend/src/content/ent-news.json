@@ -3,6 +3,14 @@
   "conferences": [
     {
       "title": "COSM 2027: Combined Otolaryngology Spring Meetings",
+      "topics": [
+        "otology",
+        "rhinology",
+        "laryngology",
+        "headneck",
+        "paediatric",
+        "sleep"
+      ],
       "start": "2027-04-07",
       "end": "2027-04-11",
       "place": "Seattle Convention Center, Seattle, USA",
@@ -13,6 +21,9 @@
     },
     {
       "title": "ERS-ISIAN-IRS 2027 (31st European Rhinologic Society congress)",
+      "topics": [
+        "rhinology"
+      ],
       "start": "2027-06-20",
       "end": "2027-06-23",
       "place": "FIBES Conference Centre, Seville, Spain",
@@ -23,6 +34,14 @@
     },
     {
       "title": "AAO-HNSF 2027 Annual Meeting & OTO EXPO",
+      "topics": [
+        "otology",
+        "rhinology",
+        "laryngology",
+        "headneck",
+        "paediatric",
+        "sleep"
+      ],
       "start": "2027-09-18",
       "end": "2027-09-21",
       "place": "New Orleans, USA",
@@ -33,6 +52,9 @@
     },
     {
       "title": "World Hearing Day 2027",
+      "topics": [
+        "otology"
+      ],
       "start": "2027-03-03",
       "end": "2027-03-03",
       "place": "Worldwide (WHO campaign)",
@@ -43,6 +65,9 @@
     },
     {
       "title": "WHO World Hearing Forum: members and stakeholders meeting",
+      "topics": [
+        "otology"
+      ],
       "start": "2026-11-17",
       "end": "2026-11-18",
       "place": "WHO (hybrid)",
@@ -53,6 +78,14 @@
     },
     {
       "title": "AAO-HNSF 2026 Annual Meeting & OTO EXPO",
+      "topics": [
+        "otology",
+        "rhinology",
+        "laryngology",
+        "headneck",
+        "paediatric",
+        "sleep"
+      ],
       "start": "2026-10-17",
       "end": "2026-10-20",
       "place": "Los Angeles Convention Center, Los Angeles, USA",
@@ -63,6 +96,9 @@
     },
     {
       "title": "ERS Rhino Refresher 2026 (virtual course)",
+      "topics": [
+        "rhinology"
+      ],
       "start": "2026-10-03",
       "end": "2026-10-03",
       "place": "Online",
@@ -73,6 +109,14 @@
     },
     {
       "title": "IFOS 2026: 23rd World Congress of ORL-HNS",
+      "topics": [
+        "otology",
+        "rhinology",
+        "laryngology",
+        "headneck",
+        "paediatric",
+        "sleep"
+      ],
       "start": "2026-09-09",
       "end": "2026-09-13",
       "place": "Istanbul Congress Center, Istanbul, Türkiye",
@@ -88,7 +132,7 @@
       "type": "guideline",
       "title": "AAO-HNSF Clinical Practice Guideline: Tinnitus (Update)",
       "text": "Published as a supplement to Otolaryngology–Head and Neck Surgery. Recommends distinguishing bothersome from non-bothersome tinnitus and recommends against routine use of medicines, dietary supplements or repetitive transcranial magnetic stimulation for tinnitus.",
-      "inSystem": "Relevant to the diagnosis \"Tinnitus (H93.1)\" in the medical sheet.",
+      "inSystem": "Relevant to the diagnosis \"Tinnitus (MC41)\" in the medical sheet.",
       "source": "https://www.entnet.org/quality-practice/quality-products/clinical-practice-guidelines/cpg-tinnitus-update/",
       "sourceName": "entnet.org"
     },

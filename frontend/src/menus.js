@@ -50,7 +50,8 @@ export const MENUS = {
     { id: 'audit', label: 'Audit logs', icon: ScrollText },
   ],
   pharmacist: [
-    { id: 'pharmacy', label: 'Prescriptions', icon: Store },
+    { id: 'pharmacy', label: 'Orders', icon: Store },
+    { id: 'pharmacyProfile', label: 'Pharmacy profile', icon: UserRound },
   ],
 }
 
