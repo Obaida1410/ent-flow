@@ -2,7 +2,7 @@
 // drugService.js
 // Medicine search for the prescription and medication fields.
 // Sources, in this order:
-//   1. Local catalog + values used before in this clinic (instant, offline)
+//   1. This patient's own past medicines, then the local catalog (instant, offline)
 //   2. openFDA Drugs@FDA endpoint (free, no key needed)
 //      https://open.fda.gov/apis/drug/drugsfda/how-to-use-the-endpoint/
 //   3. DrugBank Clinical API, only when DRUGBANK_API_KEY is set
@@ -11,6 +11,7 @@
 // service fails the local results are still returned.
 // =========================================================
 const config = require('../config')
+const database = require('../db/database')
 const optionService = require('./optionService')
 const { DRUGS, EGYPT_BRANDS } = require('../reference/catalog')
 
@@ -66,13 +67,43 @@ function titleCase(text) {
   return String(text).toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase())
 }
 
+// Medicines THIS patient has had: earlier prescriptions and the
+// medication list. Only these are labelled "Patient used before"; a new
+// patient has none, so nothing in the search says "used before".
+function patientDrugs(patientId) {
+  if (!patientId) return []
+  const rows = database.all(
+    `SELECT pi.drug AS name, MAX(p.issued_at) AS at FROM prescription_items pi
+       JOIN prescriptions p ON p.id = pi.prescription_id
+      WHERE p.patient_id = ? GROUP BY pi.drug
+     UNION ALL
+     SELECT name, MAX(updated_at) AS at FROM medications WHERE patient_id = ? GROUP BY name`, patientId, patientId)
+  const byKey = new Map()
+  for (const r of rows) {
+    const k = String(r.name || '').trim().toLowerCase()
+    if (k && (!byKey.has(k) || r.at > byKey.get(k).at)) byKey.set(k, { name: String(r.name).trim(), at: r.at })
+  }
+  return [...byKey.values()].sort((a, b) => String(b.at).localeCompare(String(a.at)))
+}
+
+const PATIENT_SOURCE = 'Patient used before'
+
 /** Returns { results: [...], sources: { local, openFDA, DrugBank } } */
-async function search(query, { external = true } = {}) {
+async function search(query, { external = true, patientId = null } = {}) {
   const q = String(query || '').trim()
-  const local = optionService.suggestions('drugs', q, 15).map((s) => {
-    const drug = DRUGS.find((d) => d.name === s.value)
-    return { name: s.value, generic: drug ? drug.generic : '', route: drug ? drug.route : '', doses: drug ? drug.doses : [], source: s.uses ? 'Used before' : 'Clinic catalog' }
-  })
+  const term0 = q.toLowerCase()
+  const mine = patientDrugs(patientId)
+  const mineKeys = new Set(mine.map((d) => d.name.toLowerCase()))
+  const catalogInfo = (name) => {
+    const drug = DRUGS.find((d) => d.name === name)
+    return { generic: drug ? drug.generic : '', route: drug ? drug.route : '', doses: drug ? drug.doses : [] }
+  }
+  const history = mine.filter((d) => !term0 || d.name.toLowerCase().includes(term0)).slice(0, 8)
+    .map((d) => ({ name: d.name, ...catalogInfo(d.name), source: PATIENT_SOURCE }))
+  const local = optionService.suggestions('drugs', q, 15).map((s) => ({
+    name: s.value, ...catalogInfo(s.value),
+    source: mineKeys.has(s.value.toLowerCase()) ? PATIENT_SOURCE : 'Clinic catalog',
+  }))
   const sources = { local: 'ok', openFDA: 'skipped', DrugBank: config.drugs.drugBankApiKey ? 'skipped' : 'not configured' }
   let remote = []
   if (external && q.length >= 3) {
@@ -91,7 +122,7 @@ async function search(query, { external = true } = {}) {
     return { name: `${b.brand} (${b.catalog})`, generic: drug ? drug.generic : '', route: drug ? drug.route : '', doses: drug ? drug.doses : [], source: 'Egyptian brand' }
   }) : []
   const seen = new Set()
-  const results = [...brands, ...local, ...remote].filter((d) => { const k = d.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true })
+  const results = [...history, ...brands, ...local, ...remote].filter((d) => { const k = d.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true })
   return { results, sources }
 }
 

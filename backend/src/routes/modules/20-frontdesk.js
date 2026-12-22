@@ -13,6 +13,9 @@ const clinicService = require('../../services/clinicService')
 const documentService = require('../../services/documentService')
 const stockService = require('../../services/stockService')
 const frontDesk = require('../../services/frontDeskService')
+const queueService = require('../../services/queueService')
+const labService = require('../../services/labService')
+const { LAB_TESTS } = require('../../reference/labTests')
 const surgeryPrep = require('../../reference/surgeryPrep')
 const { requirePermission: need } = require('../../middleware/auth')
 const { asyncRoute } = require('../../utils/errors')
@@ -30,6 +33,12 @@ router.patch('/appointments/:id', need('appointments:write'), (req, res) => res.
 router.get('/queue', need('appointments:read'), (req, res) => res.json(appointmentService.queue(req.query.date)))
 // v2.6: reception marks the intake as complete at the desk (the queue count goes up)
 router.post('/patients/:id/intake/desk', need('appointments:write'), (req, res) => res.status(201).json(clinicService.markIntakeAtDesk(req, req.params.id, req.body)))
+
+// v2.7: the queue QR code of an appointment (printed slip / shown at the desk)
+router.get('/appointments/:id/queue-code', need('appointments:read'), (req, res) => {
+  appointmentService.getById(req.params.id)
+  res.json({ code: queueService.codeFor(req.params.id) })
+})
 
 // ---------- v2.6: reception work lists ----------
 router.get('/urgent-requests', need('urgent:read'), (req, res) => res.json(frontDesk.listUrgent({ status: req.query.status || 'Open' })))
@@ -75,6 +84,12 @@ router.delete('/documents/:id', need('documents:delete'), (req, res) => {
 // ---------- Audiograms ----------
 router.get('/patients/:id/audiograms', need('audiograms:read'), (req, res) => res.json(clinicService.listAudiograms(req.params.id)))
 router.post('/audiograms', need('audiograms:write'), (req, res) => res.status(201).json(clinicService.createAudiogram(req, req.body)))
+
+// ---------- v2.7: lab results (date, fixed unit, who entered them) ----------
+router.get('/reference/lab-tests', need('labs:read'), (req, res) => res.json(LAB_TESTS))
+router.get('/patients/:id/labs', need('labs:read'), (req, res) => res.json(labService.list(req.params.id)))
+router.post('/labs', need('labs:write'), (req, res) => res.status(201).json(labService.add(req, req.body)))
+router.delete('/labs/:id', need('labs:write'), (req, res) => res.json(labService.remove(req, req.params.id)))
 
 // ---------- Referrals ----------
 router.get('/referrals', need('referrals:read'), (req, res) => res.json(clinicService.listReferrals(req.query)))

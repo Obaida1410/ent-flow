@@ -44,7 +44,7 @@ const CONSIDER = [
   { test: (t) => /snor|apn(o)?ea|stops breathing/.test(t), dx: 'Obstructive sleep apnoea', why: 'snoring or breathing pauses in sleep' },
   { test: (t) => /heartburn|reflux|globus|acid/.test(t), dx: 'Gastro-oesophageal reflux disease', why: 'reflux symptoms' },
   { test: (t) => /foreign body/.test(t) && /ear/.test(t), dx: 'Foreign body in ear', why: 'foreign body in the ear' },
-  { test: (t) => /foreign body/.test(t) && /nose|nasal/.test(t), dx: 'Foreign body in nose', why: 'foreign body in the nose' },
+  { test: (t) => /foreign body/.test(t) && /nose|nasal/.test(t), dx: 'Foreign body in nostril', why: 'foreign body in the nose' },
 ]
 
 function considerDiagnoses(text) {
@@ -105,8 +105,8 @@ const DIAGNOSIS_SCHEMA = {
     candidates: {
       type: 'array',
       items: {
-        type: 'object', additionalProperties: false, required: ['name', 'icd10', 'likelihood', 'rationale'],
-        properties: { name: { type: 'string' }, icd10: { type: 'string' }, likelihood: { type: 'integer' }, rationale: { type: 'string' } },
+        type: 'object', additionalProperties: false, required: ['name', 'icd11', 'likelihood', 'rationale'],
+        properties: { name: { type: 'string' }, icd11: { type: 'string' }, likelihood: { type: 'integer' }, rationale: { type: 'string' } },
       },
     },
     nextSteps: { type: 'array', items: { type: 'string' } },
@@ -114,7 +114,7 @@ const DIAGNOSIS_SCHEMA = {
 }
 
 const AI_SYSTEM = `You support an ENT consultant. Suggest up to 4 differential diagnoses for the current visit, most likely first,
-with ICD-10 code, an estimated likelihood (0-100, they need not sum to 100) and a one-sentence rationale that cites the recorded findings.
+with its ICD-11 MMS code (WHO, 2025-01 release, e.g. AB31.2 for BPPV; never ICD-10), an estimated likelihood (0-100, they need not sum to 100) and a one-sentence rationale that cites the recorded findings.
 Also list up to 3 next steps (investigations or checks). Only use the recorded facts.
 Next steps must agree with current AAO-HNS / AAP clinical practice guidelines (for example, decongestants, antihistamines,
 antibiotics and steroids are not recommended for otitis media with effusion). Never suggest a drug the patient is allergic to.
@@ -123,7 +123,7 @@ The doctor makes every decision.`
 async function aiSuggestions(context) {
   const { data, model } = await ai.completeJson({ system: AI_SYSTEM, content: `<record>\n${context.text}\n</record>`, schema: DIAGNOSIS_SCHEMA, maxTokens: 3000 })
   const out = (data.candidates || []).slice(0, 4).map((c) => ({
-    kind: 'diagnosis', title: `${c.name} (${c.icd10})`, detail: c.rationale, confidence: Math.max(0, Math.min(100, Number(c.likelihood) || 0)), source: 'AI',
+    kind: 'diagnosis', title: `${c.name} (${c.icd11})`, detail: c.rationale, confidence: Math.max(0, Math.min(100, Number(c.likelihood) || 0)), source: 'AI',
   }))
   for (const step of (data.nextSteps || []).slice(0, 3)) out.push({ kind: 'check', title: step, detail: 'Suggested next step', source: 'AI' })
   return out
@@ -145,7 +145,9 @@ async function generate(req, visitId) {
   const context = clinicalContext.build(visit.patientId, visitId)
   const suggestions = ruleSuggestions(context)
   let aiError = null
-  if (ai.isEnabled()) {
+  // The AI part only runs after the doctor has agreed to it (consentService)
+  const consentNeeded = ai.isEnabled() && !require('./consentService').hasConsent(req.user.id)
+  if (ai.isEnabled() && !consentNeeded) {
     try {
       suggestions.push(...await aiSuggestions(context))
     } catch (error) {
@@ -159,8 +161,8 @@ async function generate(req, visitId) {
       database.insert('ai_suggestions', { id: nextId('ai_suggestions'), visit_id: visitId, kind: s.kind, title: s.title.slice(0, 300), detail: s.detail, confidence: s.confidence ?? null, source: s.source, status: 'Pending', created_at: now() })
     }
   })
-  audit.record(req, { action: 'AI_SUGGESTION_GENERATE', entityType: 'visit', entityId: visitId, metadata: { count: suggestions.length, aiUsed: ai.isEnabled() && !aiError, aiError } })
-  return { suggestions: list(visitId), ai: { ...ai.status(), error: aiError } }
+  audit.record(req, { action: 'AI_SUGGESTION_GENERATE', entityType: 'visit', entityId: visitId, metadata: { count: suggestions.length, aiUsed: ai.isEnabled() && !consentNeeded && !aiError, aiError, consentNeeded } })
+  return { suggestions: list(visitId), ai: { ...ai.status(), error: aiError, consentNeeded } }
 }
 
 // Live decision support while the doctor types. Uses the unsaved draft

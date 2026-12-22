@@ -180,7 +180,16 @@ function registerPatient(req, body, patientService) {
     }
     database.insert('users', user)
     linkPatient(user.id, patient.id, isChild ? (body.guardianRelation || 'Parent') : 'Self')
-    audit.record(req, { actor: { id: user.id, username: user.username, role: 'patient' }, action: 'PATIENT_SELF_REGISTER', entityType: 'patient', entityId: patient.id, metadata: { isChild } })
+    // v2.7: the medical history is filled once, at sign-up (with the consent).
+    // It waits for the doctor to confirm it, like every patient intake.
+    const history = body.history && typeof body.history === 'object' && !Array.isArray(body.history) ? body.history : null
+    if (history) {
+      const answers = { consent: true, source: 'Sign-up', allergies: Array.isArray(history.allergies) ? history.allergies.slice(0, 30) : [], history: history.history && typeof history.history === 'object' ? history.history : {}, medicines: Array.isArray(history.medicines) ? history.medicines.slice(0, 40).map(String) : [], newInfo: typeof history.newInfo === 'string' ? history.newInfo.slice(0, 2000) : '' }
+      const json = JSON.stringify(answers)
+      if (json.length > 20000) throw badRequest('Medical history is too long')
+      database.insert('intakes', { id: nextId('intakes'), patient_id: patient.id, answers: json, status: 'Submitted', submitted_by: user.id, created_at: now() })
+    }
+    audit.record(req, { actor: { id: user.id, username: user.username, role: 'patient' }, action: 'PATIENT_SELF_REGISTER', entityType: 'patient', entityId: patient.id, metadata: { isChild, historyAtSignUp: Boolean(history) } })
     return { patientId: patient.id, username: user.username }
   })
 }

@@ -52,7 +52,7 @@ const SHEET_SECTIONS = [
     ],
   },
   {
-    id: 'complaint', title: 'Complaint', part: 'visit',
+    id: 'complaint', title: 'Complaint & history', part: 'visit',
     fields: [
       { id: 'complaint', label: 'Complaint', kind: 'multi', options: 'complaint' },
       { id: 'complaintDuration', label: 'Duration', kind: 'select', options: 'complaintDuration' },
@@ -60,7 +60,14 @@ const SHEET_SECTIONS = [
     ],
   },
   {
-    id: 'ear', title: 'Examination: Ear', part: 'visit', figure: 'ear',
+    // Doctor's request: the diagnosis sits with the complaint and history, before the examination and treatment
+    id: 'diagnosis', title: 'Diagnosis', part: 'visit',
+    fields: [
+      { id: 'diagnosis', label: 'Diagnosis', kind: 'multi', hint: 'ICD-11 coded', options: 'diagnosis' },
+    ],
+  },
+  {
+    id: 'ear', title: 'Ear', group: 'Examination', part: 'visit', figure: 'ear',
     fields: [
       { id: 'earSwelling', label: 'Swelling', kind: 'sides', options: 'earSwelling' },
       { id: 'earTenderness', label: 'Tenderness', kind: 'sides', options: 'earTenderness' },
@@ -75,7 +82,7 @@ const SHEET_SECTIONS = [
     ],
   },
   {
-    id: 'vestibular', title: 'Vestibular assessment', part: 'visit',
+    id: 'vestibular', title: 'Vestibular (balance)', group: 'Examination', part: 'visit',
     fields: [
       { id: 'romberg', label: 'Romberg test', kind: 'select', options: 'romberg' },
       { id: 'dixHallpike', label: 'Dix-Hallpike', kind: 'select', options: 'dixHallpike' },
@@ -87,7 +94,7 @@ const SHEET_SECTIONS = [
     ],
   },
   {
-    id: 'nose', title: 'Nose', part: 'visit', figure: 'nose',
+    id: 'nose', title: 'Nose', group: 'Examination', part: 'visit', figure: 'nose',
     fields: [
       { id: 'septum', label: 'Septum', kind: 'sides', options: 'septum' },
       { id: 'inferiorTurbinate', label: 'Inferior turbinate', kind: 'sides', options: 'inferiorTurbinate' },
@@ -102,7 +109,7 @@ const SHEET_SECTIONS = [
     ],
   },
   {
-    id: 'oropharynx', title: 'Oropharynx', part: 'visit', figure: 'mallampati',
+    id: 'oropharynx', title: 'Oropharynx', group: 'Examination', part: 'visit', figure: 'mallampati',
     fields: [
       { id: 'tonsils', label: 'Tonsils', kind: 'select', options: 'tonsils' },
       { id: 'adenoid', label: 'Adenoid', kind: 'select', options: 'adenoid' },
@@ -116,7 +123,7 @@ const SHEET_SECTIONS = [
     ],
   },
   {
-    id: 'larynx', title: 'Larynx & head & neck', part: 'visit', figure: 'larynx',
+    id: 'larynx', title: 'Larynx, head & neck', group: 'Examination', part: 'visit', figure: 'larynx',
     fields: [
       { id: 'lymphNode', label: 'Lymph node', kind: 'multi', options: 'lymphNode' },
       { id: 'neckSwelling', label: 'Swelling', kind: 'multi', options: 'neckSwelling' },
@@ -138,11 +145,10 @@ const SHEET_SECTIONS = [
     ],
   },
   {
-    id: 'plan', title: 'Treatment, follow-up and diagnosis', part: 'visit',
+    id: 'plan', title: 'Treatment & follow-up', part: 'visit',
     fields: [
       { id: 'treatment', label: 'Treatment', kind: 'multi', options: 'treatment' },
       { id: 'followUp', label: 'Follow up', kind: 'select', options: 'followUp' },
-      { id: 'diagnosis', label: 'Diagnosis', kind: 'multi', options: 'diagnosis' },
       { id: 'operationNeeded', label: 'Operation needed', kind: 'multi', options: 'operationNeeded' },
       { id: 'operativeData', label: 'Operative data', kind: 'long', options: 'operativeData' },
     ],

@@ -8,7 +8,7 @@ const PREFIXES = {
   allergies: 'AL', medications: 'M', documents: 'D', transcripts: 'T', summaries: 'S', ai_suggestions: 'AI',
   treatment_plans: 'TP', followups: 'F', checkins: 'C', intakes: 'IN', referrals: 'R', surgery_preps: 'SP',
   notifications: 'N', invoices: 'INV', stock_items: 'ST', stock_movements: 'SM', audiograms: 'AU', sessions: 'SES', file_no: 'ENT',
-  urgent_requests: 'UR', purchase_orders: 'PO',
+  urgent_requests: 'UR', purchase_orders: 'PO', lab_results: 'LAB', pharmacy_orders: 'PHO',
 }
 
 function nextId(table) {

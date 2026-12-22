@@ -34,6 +34,8 @@ router.post('/ai/suggest', need('options:read'), suggestLimiter, asyncRoute(asyn
 
 router.get('/reference/sheet', need('options:read'), (req, res) => res.json({ sections: SHEET_SECTIONS }))
 router.get('/reference/lists', need('options:read'), (req, res) => res.json({ options: OPTIONS, diagnoses: DIAGNOSES }))
+// v2.7: version and date of every reference source
+router.get('/reference/sources', need('options:read'), (req, res) => res.json(require('../../reference/sources').list({ ai: aiService.status(), consentVersion: require('../../services/consentService').VERSION })))
 router.get('/doctors', need('appointments:read'), (req, res) => res.json(database.all("SELECT id, full_name AS fullName, title FROM users WHERE role = 'doctor' AND is_active = 1 ORDER BY full_name")))
 
 // ---------- Notifications ----------

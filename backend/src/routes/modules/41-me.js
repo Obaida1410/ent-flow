@@ -13,6 +13,9 @@ const followupService = require('../../services/followupService')
 const clinicService = require('../../services/clinicService')
 const documentService = require('../../services/documentService')
 const notifications = require('../../services/notificationService')
+const pharmacyService = require('../../services/pharmacyService')
+const pharmacyOrders = require('../../services/pharmacyOrderService')
+const queueService = require('../../services/queueService')
 const { requirePermission: need, assertPatientAccess, allowedPatientIds } = require('../../middleware/auth')
 const { forbidden, badRequest } = require('../../utils/errors')
 
@@ -54,6 +57,11 @@ router.post('/patients/:patientId/intake', need('own:intake'), (req, res) => {
 router.post('/patients/:patientId/urgent', need('own:urgent'), (req, res) => {
   assertPatientAccess(req, req.params.patientId)
   res.json(followupService.urgentRequest(req, req.params.patientId, req.body))
+})
+
+// ---------- v2.7: "You are number 7, the doctor is with number 3" for today's visits ----------
+router.get('/queue', need('own:read'), (req, res) => {
+  res.json({ items: allowedPatientIds(req.user).flatMap((id) => queueService.forPatient(id).map((q) => ({ patientId: id, patientName: patientService.getById(id).fullName, ...q }))) })
 })
 
 // ---------- v2.6: the patient books their own appointment ----------
@@ -109,12 +117,19 @@ router.patch('/patients/:patientId/profile', need('own:profile'), (req, res) => 
   res.json(patientService.update(req, req.params.patientId, body))
 })
 
-// ---------- v2.6: send a prescription to a partner pharmacy ----------
-router.get('/pharmacies', need('own:read'), (req, res) => res.json(require('../../services/pharmacyService').partners().map((p) => ({ id: p.id, name: p.name }))))
+// ---------- Send a prescription to a partner pharmacy (v2.7: it becomes an order, pickup or delivery) ----------
+router.get('/pharmacies', need('own:read'), (req, res) => res.json(pharmacyService.partnerList()))
 router.post('/prescriptions/:id/send', need('own:read'), (req, res) => {
-  const prescription = prescriptionService.getById(req.params.id)
-  assertPatientAccess(req, prescription.patientId)
-  res.json(require('../../services/pharmacyService').sendToPharmacy(req, req.params.id, String(req.body.pharmacyId || '')))
+  assertPatientAccess(req, prescriptionService.getById(req.params.id).patientId)
+  res.status(201).json(pharmacyOrders.create(req, req.params.id, req.body || {}))
+})
+router.get('/prescriptions/:id/pharmacy-order', need('own:read'), (req, res) => {
+  assertPatientAccess(req, prescriptionService.getById(req.params.id).patientId)
+  res.json({ order: pharmacyOrders.latestFor(req.params.id) })
+})
+router.post('/pharmacy-orders/:id/cancel', need('own:read'), (req, res) => {
+  assertPatientAccess(req, pharmacyOrders.orderPatientId(req.params.id))
+  res.json(pharmacyOrders.cancel(req, req.params.id, req.body && req.body.reason))
 })
 
 router.patch('/surgery-preps/:id', need('own:read'), (req, res) => {

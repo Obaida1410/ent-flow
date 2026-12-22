@@ -17,14 +17,28 @@ const v = require('../utils/validate')
 const { badRequest, forbidden, notFound } = require('../utils/errors')
 const { can } = require('../auth/permissions')
 
-const NOTE_FIELDS = ['Complaint', 'History', 'Ear exam', 'Nose, throat', 'Assessment', 'Plan']
+// Structured note, in sections by organ like the medical sheet (doctor's request):
+// complaint & history, diagnosis, then one examination section per organ, then the plan.
+const NOTE_FIELDS = ['Complaint', 'History', 'Diagnosis', 'Ear exam', 'Nose exam', 'Throat exam', 'Larynx & neck exam', 'Plan']
+// Notes saved before this change used these keys; they are moved into the new sections
+const LEGACY_NOTE_FIELDS = { 'Nose, throat': 'Nose exam', Assessment: 'Diagnosis' }
+
+function normalizeNote(note) {
+  const out = { ...(note || {}) }
+  for (const [old, now] of Object.entries(LEGACY_NOTE_FIELDS)) {
+    if (typeof out[old] === 'string' && out[old]) out[now] = out[now] ? `${out[now]}
+${out[old]}` : out[old]
+    delete out[old]
+  }
+  return out
+}
 
 function toApi(row) {
   if (!row) return null
   return {
     id: row.id, patientId: row.patient_id, appointmentId: row.appointment_id, doctorId: row.doctor_id, doctorName: row.doctor_name,
     visitDate: row.visit_date, visitNumber: row.visit_number, status: row.status, complaint: row.complaint, diagnosis: row.diagnosis,
-    note: database.parseJson(row.note, {}), sheet: database.parseJson(row.sheet, {}), examFindings: database.parseJson(row.exam_findings, []),
+    note: normalizeNote(database.parseJson(row.note, {})), sheet: database.parseJson(row.sheet, {}), examFindings: database.parseJson(row.exam_findings, []),
     vitals: database.parseJson(row.vitals, {}), createdAt: row.created_at, updatedAt: row.updated_at, completedAt: row.completed_at,
   }
 }
@@ -76,7 +90,8 @@ function create(req, body) {
   return getById(row.id)
 }
 
-function cleanNote(note) {
+function cleanNote(raw) {
+  const note = normalizeNote(raw)
   const out = {}
   for (const field of NOTE_FIELDS) if (typeof note[field] === 'string') out[field] = note[field].slice(0, 5000)
   return out
