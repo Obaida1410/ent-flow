@@ -57,7 +57,7 @@ test('prescription: duplicates block, missing dose blocks, a clean one saves', a
 
 test('decision support: rules give an allergy alert and a guideline treatment template; accepting fills the plan', async () => {
   const visit = (await api.call('POST', '/visits', { token: doctor, body: { patientId } })).body
-  await api.call('PATCH', `/visits/${visit.id}`, { token: doctor, body: { sheet: { diagnosis: ['Allergic rhinitis (J30.4)'] } } })
+  await api.call('PATCH', `/visits/${visit.id}`, { token: doctor, body: { sheet: { diagnosis: ['Allergic rhinitis (CA08.0)'] } } })
   const result = await api.call('POST', `/visits/${visit.id}/suggestions`, { token: doctor })
   assert.equal(result.status, 200)
   assert.ok(result.body.suggestions.some((s) => s.kind === 'alert' && /Penicillin/.test(s.title)))
