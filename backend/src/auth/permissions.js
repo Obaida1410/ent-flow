@@ -30,7 +30,7 @@ const PERMISSIONS = {
     'appointments:read',
     'documents:read', 'documents:write', 'documents:delete', 'ocr:run',
     'transcription:run', 'ai:use', 'summaries:approve',
-    'followups:read', 'followups:write', 'audiograms:read', 'audiograms:write',
+    'followups:read', 'followups:write', 'audiograms:read', 'audiograms:write', 'labs:read', 'labs:write',
     'referrals:read', 'referrals:write', 'surgery:read', 'surgery:write',
     'intake:read', 'drugs:search', 'notifications:read', 'help:chat', 'options:read', 'stock:read',
     'vitals:request', 'urgent:read',
@@ -38,7 +38,7 @@ const PERMISSIONS = {
   nurse: [
     'patients:read', 'history:read', 'visits:read', 'vitals:write',
     'appointments:read', 'documents:read', 'documents:write', 'ocr:run',
-    'followups:read', 'followups:create', 'audiograms:read', 'audiograms:write', 'surgery:read', 'surgery:write',
+    'followups:read', 'followups:create', 'audiograms:read', 'audiograms:write', 'surgery:read', 'surgery:write', 'labs:read', 'labs:write',
     'intake:read', 'drugs:search', 'notifications:read', 'help:chat', 'options:read', 'prescriptions:read',
     'stock:read', 'stock:write',
   ],

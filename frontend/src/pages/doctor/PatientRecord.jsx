@@ -8,10 +8,11 @@ import { useEffect, useState } from 'react'
 import { Pill, Plus, X, Pencil, CalendarPlus, Sparkles, Check, FileText } from 'lucide-react'
 import { Card, Tag, Segmented, statusColor } from '../../components/ui.jsx'
 import { Audiogram } from '../../components/Charts.jsx'
-import { Combo, Field } from '../../components/fields.jsx'
+import { Combo, Field, SmartText } from '../../components/fields.jsx'
 import { Loading, ErrorBox, Empty, Modal, useToast } from '../../components/feedback.jsx'
 import { NeedPatient, PatientCard, SummaryText, formatDate } from '../../components/clinical.jsx'
 import SheetForm from '../../components/SheetForm.jsx'
+import LabResults from '../../components/LabResults.jsx'
 import { DrugSearch } from '../../components/consultation/DrugSearch.jsx'
 import { api, fileObjectUrl, openProtectedFile } from '../../services/api.js'
 import { useClinic } from '../../context/ClinicContext.jsx'
@@ -37,7 +38,7 @@ export default function PatientRecord({ user, onNavigate }) {
   if (error) return <ErrorBox error={error} onRetry={reload} />
   if (!data) return null
 
-  const { patient, allergies, medications, history, visits, audiograms, documents, summaries, intake } = data
+  const { patient, allergies, medications, history, visits, audiograms, documents, summaries, intake, labs = [] } = data
   const diagnoses = visits.filter((v) => v.diagnosis)
 
   async function startConsultation() {
@@ -186,6 +187,7 @@ export default function PatientRecord({ user, onNavigate }) {
             </>
           ) : <p className="small mt">No audiogram recorded.</p>}
         </Card>
+        <LabResults patientId={patientId} labs={labs} canWrite={['doctor', 'nurse'].includes(user.role)} onChanged={reload} />
         <Card>
           <h3 style={{ marginBottom: 8 }}>Recent files</h3>
           {documents.length === 0 && <p className="small">No files uploaded.</p>}
@@ -257,7 +259,7 @@ function HistorySummary({ patientId, summaries, canApprove, onChanged }) {
       </div>
       {!latest && <p className="small mt">No summary yet. It is written from the record and stays a draft until you approve it.</p>}
       {latest && latest.status === 'Draft' && canApprove
-        ? <textarea className="field mt" rows={8} value={text} onChange={(e) => setText(e.target.value)} />
+        ? <div className="mt"><SmartText multiline rows={8} label="Medical history summary" value={text} onChange={setText} /></div>
         : latest && <div className="mt"><SummaryText text={latest.content} /></div>}
       {canApprove && (
         <div className="row mt" style={{ justifyContent: 'flex-end' }}>
@@ -340,7 +342,7 @@ function MedicationModal({ patientId, onClose, onSaved }) {
         <Field label="Medicine">
           {name
             ? <div className="list-item"><Pill size={15} color="#2f74d6" /><b className="grow">{name}</b><button className="icon-plain" onClick={() => setName('')}><X size={14} /></button></div>
-            : <DrugSearch onPick={(drug) => { setName(drug.name); setDoses(drug.doses || []) }} />}
+            : <DrugSearch patientId={patientId} onPick={(drug) => { setName(drug.name); setDoses(drug.doses || []) }} />}
         </Field>
         <Field label="Dose and timing"><Combo options={doses.length ? doses : undefined} field={doses.length ? undefined : 'dose'} value={dose} onChange={setDose} /></Field>
       </div>

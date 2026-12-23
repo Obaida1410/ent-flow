@@ -29,8 +29,8 @@ const KIDS_KEY = 'ent-flow-kids-mode'   // parent's choice: 'off' turns Kids mod
 
 // Sidebar links and frame texts in both languages
 const MENU_TEXT = {
-  en: { home: 'My health', book: 'Book appointment', profile: 'My details', checkin: 'Daily check-in', intake: 'Before your visit', surgery: 'Before your surgery', promo: 'Your ENT care, in one place', logout: 'Log out', changePassword: 'Change password', title: 'Patient', parentTitle: 'Parent / guardian', kids: 'Kids mode', whose: 'Showing the record of', none: 'No patient record is linked to this account yet. Please contact the clinic.' },
-  ar: { home: 'صحتي', book: 'حجز موعد', profile: 'بياناتي', checkin: 'المتابعة اليومية', intake: 'قبل زيارتك', surgery: 'قبل العملية', promo: 'رعاية الأنف والأذن والحنجرة في مكان واحد', logout: 'تسجيل الخروج', changePassword: 'تغيير كلمة المرور', title: 'مريض', parentTitle: 'ولي الأمر', kids: 'وضع الأطفال', whose: 'عرض ملف', none: 'لا يوجد ملف مريض مرتبط بهذا الحساب بعد. يرجى التواصل مع العيادة.' },
+  en: { home: 'My health', book: 'Book appointment', profile: 'My details', checkin: 'Daily check-in', intake: 'Before visit', surgery: 'Before surgery', promo: 'ENT care in one place', logout: 'Log out', changePassword: 'Change password', title: 'Patient', parentTitle: 'Parent / guardian', kids: 'Kids mode', whose: 'Showing the record of', none: 'No patient record is linked to this account yet. Please contact the clinic.' },
+  ar: { home: 'صحتي', book: 'حجز موعد', profile: 'بياناتي', checkin: 'المتابعة اليومية', intake: 'قبل الزيارة', surgery: 'قبل العملية', promo: 'رعاية الأنف والأذن والحنجرة في مكان واحد', logout: 'تسجيل الخروج', changePassword: 'تغيير كلمة المرور', title: 'مريض', parentTitle: 'ولي الأمر', kids: 'وضع الأطفال', whose: 'عرض ملف', none: 'لا يوجد ملف مريض مرتبط بهذا الحساب بعد. يرجى التواصل مع العيادة.' },
 }
 
 function readLang() {

@@ -9,6 +9,7 @@ const visitService = require('../../services/visitService')
 const prescriptionService = require('../../services/prescriptionService')
 const summaryService = require('../../services/summaryService')
 const decisionSupport = require('../../services/decisionSupportService')
+const consentService = require('../../services/consentService')
 const transcriptionService = require('../../services/transcriptionService')
 const drugService = require('../../services/drugService')
 const treatmentTemplates = require('../../reference/treatmentTemplates')
@@ -28,7 +29,7 @@ router.get('/reference/treatment-templates', need('options:read'), (req, res) =>
 router.get('/reference/clinical-references', need('options:read'), (req, res) => {
   res.json(Object.entries(REFERENCES).map(([id, ref]) => ({ id, ...ref, link: linkFor(ref) })))
 })
-router.get('/drugs/search', need('drugs:search', 'prescriptions:write'), asyncRoute(async (req, res) => res.json(await drugService.search(req.query.q, { external: req.query.external !== 'false' }))))
+router.get('/drugs/search', need('drugs:search', 'prescriptions:write'), asyncRoute(async (req, res) => res.json(await drugService.search(req.query.q, { external: req.query.external !== 'false', patientId: req.query.patientId || null }))))
 
 // ---------- Visits ----------
 router.get('/visits', need('visits:read'), (req, res) => res.json(visitService.list(req.query)))
@@ -52,6 +53,10 @@ router.put('/visits/:id/plans', need('visits:write'), (req, res) => res.json(vis
 
 // ---------- Decision support (live rules + AI) ----------
 router.post('/visits/:id/suggestions/live', need('ai:use'), (req, res) => res.json(decisionSupport.live(req.params.id, req.body || {})))
+// v2.7: the doctor agrees before the AI part of decision support is used
+router.get('/ai/consent', need('ai:use'), (req, res) => res.json(consentService.status(req.user.id)))
+router.post('/ai/consent', need('ai:use'), (req, res) => res.json(consentService.accept(req)))
+router.delete('/ai/consent', need('ai:use'), (req, res) => res.json(consentService.withdraw(req)))
 router.post('/visits/:id/suggestions', need('ai:use'), asyncRoute(async (req, res) => res.json(await decisionSupport.generate(req, req.params.id))))
 router.post('/suggestions/:id/decision', need('ai:use'), (req, res) => res.json(decisionSupport.decide(req, req.params.id, req.body.decision)))
 

@@ -67,6 +67,9 @@ function build(patientId, visitId = null) {
   }
   if (prescriptions.length) parts.push('Prescribed:\n' + prescriptions.map((p) => `- ${p.drug} ${p.dose || ''} ${p.frequency || ''} ${p.duration || ''}`.replace(/\s+/g, ' ').trim()).join('\n'))
 
+  // v2.7: latest lab results (date and fixed unit)
+  const labLines = require('./labService').contextLines(patientId)
+  if (labLines.length) parts.push('Lab results (latest of each test):\n' + labLines.join('\n'))
   return { text: parts.join('\n\n'), patient, history, allergies, medications, visits, current, plans, prescriptions }
 }
 

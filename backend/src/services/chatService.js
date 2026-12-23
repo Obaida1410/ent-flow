@@ -7,7 +7,7 @@
 // Speed: most questions are answered INSTANTLY from the help articles
 // below (key phrase + word matching, no network call). The AI model is
 // only asked when no article clearly matches, with a short timeout, no
-// retries and the faster model first; its answers are cached. If the AI
+// retries and the fast model first; its answers are cached. If the AI
 // is slow or busy, the best help articles are returned instead.
 // =========================================================
 const ai = require('./aiService')
@@ -102,7 +102,7 @@ async function ask(user, body) {
     return { answer: hit.answer, source: hit.source + ' · cached' }
   }
 
-  // 3. Ask the AI quickly: faster model first, short timeout, no retries, short answer
+  // 3. Ask the AI quickly: fast model first, short timeout, no retries, short answer
   const system = `You are the in-app help assistant of ENT Flow, a clinic system for an ear, nose and throat clinic.
 The user is signed in as: ${ROLE_LABELS[user.role]}.
 Answer only questions about how to use ENT Flow, using the help articles below. Answer in at most 4 short steps.
@@ -119,8 +119,8 @@ ${relevantHelp(user.role).map((h) => '- ' + h.text).join('\n')}
       system,
       content: (transcript ? `Earlier conversation:\n${transcript}\n\n` : '') + `Question: ${question}`,
       maxTokens: 350,
-      models: [config.ai.fallbackModel, config.ai.model],
-      timeoutMs: positive(process.env.HELP_AI_TIMEOUT_MS, 8000),
+      models: [config.ai.model, config.ai.fallbackModel],
+      timeoutMs: positive(process.env.HELP_AI_TIMEOUT_MS, 7000),
       retries: 0,
     })
     const answer = { answer: result.text, source: 'AI' }

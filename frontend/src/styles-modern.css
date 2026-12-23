@@ -488,3 +488,145 @@ h3 { font-weight: 650; }
 .insurance-box { margin-top: 6px; padding: 8px; border-radius: 10px; background: var(--amber-soft, #fff7e6); }
 .state.warn { display: flex; }
 @media print { .rx-qr { break-inside: avoid; } }
+
+/* ---------- Section navigation (sheet + conversation), grouped ---------- */
+.section-nav button.on { background: var(--blue-soft); color: var(--blue); font-weight: 600; }
+.section-nav .nav-group { display: flex; flex-direction: column; gap: 1px; margin: 4px 0; }
+.section-nav .nav-group-title { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #64748b; padding: 6px 10px 2px; }
+.section-nav .nav-sub { padding-left: 22px !important; position: relative; }
+.section-nav .nav-sub::before { content: ''; position: absolute; left: 12px; top: 50%; width: 5px; height: 5px; border-radius: 50%; background: #cbd5e1; transform: translateY(-50%); }
+.section-nav .nav-sub.on::before { background: var(--blue); }
+.sheet-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--blue); }
+.sheet-section.in-group { border-left: 3px solid var(--blue-soft); }
+.note-sub { border-left: 3px solid var(--blue-soft); padding-left: 12px; }
+#sheet-patient-history, .sheet-section, [id^="note-"], #conversation-recorder { scroll-margin-top: 90px; }
+/* AI consent box */
+.consent-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.consent-grid ul { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.5; color: #334155; }
+/* Lab results */
+.lab-test { border: 1px solid #e6ecf3; border-radius: 10px; padding: 8px 10px; }
+.lab-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; color: #64748b; }
+.lab-row.latest { color: var(--ink, #1b2a41); }
+.lab-value { font-weight: 700; min-width: 54px; font-variant-numeric: tabular-nums; }
+.lab-row:not(.latest) .lab-value { font-weight: 500; }
+
+/* ---------- v2.7 dashboard calendar ---------- */
+.cal-card { padding: 0; overflow: hidden; }
+.cal-head { display: flex; justify-content: space-between; align-items: flex-start; padding: 18px 18px 14px; color: #fff;
+  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 45%, #0ea5e9 100%); }
+.cal-month { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+.cal-month span { font-weight: 500; opacity: .75; }
+.cal-today { font-size: 12.5px; opacity: .9; margin-top: 2px; }
+.cal-open { display: inline-flex; align-items: center; gap: 4px; border: 1px solid rgba(255,255,255,.45); background: rgba(255,255,255,.14);
+  color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; backdrop-filter: blur(4px); }
+.cal-open:hover { background: rgba(255,255,255,.26); }
+.cal-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px 16px 4px; }
+.cal-stats > div { background: #f5f8fd; border: 1px solid #e6edf7; border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; }
+.cal-stats b { font-size: 18px; color: #1e3a8a; line-height: 1.1; }
+.cal-stats span { font-size: 11px; color: #64748b; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; padding: 12px 16px 6px; }
+.cal-dow { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #94a3b8; text-align: center; padding-bottom: 2px; }
+.cal-dow.wknd { color: #c2410c; opacity: .7; }
+.cal-cell { position: relative; aspect-ratio: 1 / 1; border: 0; border-radius: 10px; background: #f8fafc; color: #334155; font-size: 12.5px;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; }
+.cal-cell.empty { background: transparent; cursor: default; }
+.cal-cell:not(.empty):hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(37, 99, 235, .18); }
+.cal-cell.wknd { background: #fff7ed; }
+.cal-cell.lv1 { background: #dbeafe; }
+.cal-cell.lv2 { background: #bfdbfe; }
+.cal-cell.lv3 { background: #93c5fd; color: #1e3a8a; }
+.cal-cell.lv4 { background: #60a5fa; color: #fff; }
+.cal-cell.past { opacity: .5; }
+.cal-cell.today { background: #1d4ed8; color: #fff; font-weight: 800; box-shadow: 0 0 0 3px #bfdbfe; opacity: 1; }
+.cal-count { position: absolute; top: 2px; right: 3px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; font-size: 9px; font-weight: 700;
+  line-height: 14px; background: #fff; color: #1d4ed8; box-shadow: 0 1px 2px rgba(15, 23, 42, .15); }
+.cal-legend { display: flex; align-items: center; gap: 4px; justify-content: flex-end; padding: 2px 16px 14px; font-size: 10.5px; color: #94a3b8; }
+.cal-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.cal-legend i.lv1 { background: #dbeafe; } .cal-legend i.lv2 { background: #bfdbfe; } .cal-legend i.lv3 { background: #93c5fd; } .cal-legend i.lv4 { background: #60a5fa; }
+
+/* ---------- v2.7 news topics + live source ---------- */
+.topic-chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #cbd5e1; background: #fff; color: #334155; border-radius: 999px;
+  padding: 4px 10px; font-size: 12px; cursor: pointer; }
+.topic-chip.on { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; font-weight: 600; }
+.live-source { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; background: #ecfdf5; border: 1px solid #a7f3d0;
+  color: #065f46; border-radius: 10px; padding: 8px 12px; }
+.live-source svg:first-child { color: #059669; }
+
+/* ---------- v2.7 queue status ---------- */
+.queue-box { display: flex; flex-direction: column; gap: 10px; }
+.queue-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.queue-tile { background: #f5f8fd; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px; text-align: center; }
+.queue-tile span { font-size: 11.5px; color: #64748b; display: inline-flex; gap: 4px; align-items: center; justify-content: center; }
+.queue-tile b { font-size: 28px; color: #1e3a8a; line-height: 1.1; }
+.queue-tile small { font-size: 11px; color: #64748b; }
+.queue-tile.mine { background: linear-gradient(135deg, #1d4ed8, #0ea5e9); border: 0; }
+.queue-tile.mine span, .queue-tile.mine small { color: rgba(255,255,255,.85); }
+.queue-tile.mine b { color: #fff; font-size: 34px; }
+.queue-bar { height: 8px; border-radius: 4px; background: #e2e8f0; overflow: hidden; }
+.queue-bar > div { height: 100%; background: linear-gradient(90deg, #22c55e, #0ea5e9); border-radius: 4px; transition: width .4s ease; }
+.queue-msg { background: #ecfdf5; color: #065f46; border-radius: 10px; padding: 8px 12px; font-weight: 600; font-size: 13px; }
+.queue-qr { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; max-width: 220px; }
+.queue-qr img { border-radius: 8px; border: 1px solid #e2e8f0; background: #fff; padding: 4px; }
+.queue-page { min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 32px 14px; background: linear-gradient(180deg, #eff6ff, #fff); }
+.queue-page-card { width: 100%; max-width: 440px; background: #fff; border-radius: 18px; padding: 22px; box-shadow: 0 10px 30px rgba(15, 23, 42, .08); }
+.error-text { color: #b91c1c; }
+@media (max-width: 420px) { .queue-tile b { font-size: 22px; } .queue-tile.mine b { font-size: 28px; } }
+.sources-toggle { width: 100%; border: 0; background: none; padding: 0; cursor: pointer; }
+.source-row { border: 1px solid #e6ecf3; border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.source-kind { font-size: 10.5px; padding: 2px 8px; border-radius: 999px; background: #f1f5f9; color: #475569; white-space: nowrap; }
+.source-kind.live { background: #dcfce7; color: #166534; }
+
+/* ---------- v2.7 medicines with pictures ---------- */
+.drug-img { flex: none; border-radius: 12px; border: 1px solid #e2e8f0; display: block; }
+.drug-img.photo { object-fit: cover; background: #fff; }
+.drug-line { display: flex; gap: 12px; align-items: flex-start; padding: 10px; border: 1px solid #e6ecf3; border-radius: 12px; background: #fff; }
+.drug-name { font-size: 14px; display: block; }
+.drug-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 3px; }
+.drug-chip { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: #eff6ff; color: #1d4ed8; font-weight: 600; }
+.drug-dose { font-size: 12.5px; color: #0f172a; margin-top: 4px; font-weight: 500; }
+
+/* ---------- v2.7 pharmacy desk ---------- */
+.pharm-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.pharm-stat { border: 1px solid #e2e8f0; background: #fff; border-radius: 14px; padding: 12px 14px; text-align: left; cursor: pointer; display: flex; flex-direction: column; }
+.pharm-stat b { font-size: 24px; color: #1e3a8a; line-height: 1.1; }
+.pharm-stat span { font-size: 12px; color: #64748b; }
+.pharm-stat.on { border-color: #2563eb; box-shadow: 0 0 0 3px #dbeafe; }
+.pharm-stat.alert b { color: #dc2626; }
+.pharm-order { text-align: left; border: 1px solid #e2e8f0; background: #fff; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; cursor: pointer; }
+.pharm-order.selected { border-color: #2563eb; box-shadow: 0 0 0 3px #dbeafe; }
+.pharm-thumbs { display: flex; gap: 4px; align-items: center; }
+.pharm-thumbs .drug-img { border-radius: 8px; }
+.pharm-fulfil { display: flex; gap: 10px; align-items: center; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #f1f5f9; }
+.pharm-fulfil.delivery { background: #ecfeff; color: #155e75; }
+.pharm-steps { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+.pharm-step { flex: 1; min-width: 110px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #94a3b8; padding: 6px 8px; border-radius: 10px; background: #f8fafc; }
+.pharm-step span { width: 20px; height: 20px; border-radius: 50%; background: #e2e8f0; color: #64748b; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 11px; }
+.pharm-step.done { color: #166534; background: #f0fdf4; }
+.pharm-step.done span { background: #22c55e; color: #fff; }
+.pharm-step.now { box-shadow: 0 0 0 2px #86efac; font-weight: 600; }
+.pharm-step.stopped { color: #b91c1c; background: #fef2f2; }
+.pharm-step.stopped span { background: #dc2626; color: #fff; }
+.pharm-item { display: flex; gap: 14px; padding: 12px; border: 1px solid #e6ecf3; border-radius: 14px; }
+.pharm-item.oos { background: #fef2f2; border-color: #fecaca; }
+.pharm-photo { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pharm-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.seg { display: inline-flex; border: 1px solid #cbd5e1; border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; background: #fff; padding: 6px 10px; font-size: 12px; cursor: pointer; color: #334155; }
+.seg button + button { border-left: 1px solid #cbd5e1; }
+.seg button.on { background: #2563eb; color: #fff; font-weight: 600; }
+.timeline { display: flex; flex-direction: column; gap: 10px; }
+.timeline-row { display: flex; gap: 10px; align-items: flex-start; }
+.timeline-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex: none; background: #94a3b8; }
+.timeline-dot.blue { background: #3b82f6; } .timeline-dot.amber { background: #f59e0b; } .timeline-dot.green { background: #22c55e; } .timeline-dot.red { background: #dc2626; }
+.danger-text { color: #b91c1c; }
+@media (max-width: 900px) { .pharm-stats { grid-template-columns: repeat(2, 1fr); } }
+.rx-progress { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.rx-progress-step { font-size: 11px; color: #94a3b8; display: flex; flex-direction: column; gap: 4px; }
+.rx-progress-step span { height: 6px; border-radius: 3px; background: #e2e8f0; }
+.rx-progress-step.done { color: #166534; font-weight: 600; }
+.rx-progress-step.done span { background: linear-gradient(90deg, #22c55e, #0ea5e9); }
+.rx-row { display: flex; gap: 10px; align-items: center; padding: 10px; border: 1px solid #e6ecf3; border-radius: 12px; }
+.pharm-hero { display: flex; gap: 16px; align-items: center; padding: 20px; border-radius: 18px; color: #fff; background: linear-gradient(135deg, #047857, #0d9488 55%, #0ea5e9); }
+.pharm-hero .muted { color: rgba(255,255,255,.85); }
+.pharm-hero-icon { width: 60px; height: 60px; border-radius: 16px; background: rgba(255,255,255,.18); display: flex; align-items: center; justify-content: center; flex: none; }
+.pharm-partner-info { font-size: 12px; color: #475569; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 10px; }

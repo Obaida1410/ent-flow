@@ -5,7 +5,7 @@
 // scanned documents waiting for review.
 // =========================================================
 import { useState } from 'react'
-import { Check, Upload, ArrowRight, Activity, Ear, ScanLine } from 'lucide-react'
+import { Check, Upload, ArrowRight, Activity, Ear, ScanLine, Package } from 'lucide-react'
 import { Card, Tag, Segmented, statusColor } from '../../components/ui.jsx'
 import { Loading, ErrorBox, Empty, Modal, useToast } from '../../components/feedback.jsx'
 import { Field } from '../../components/fields.jsx'
@@ -15,6 +15,7 @@ import { formatTime, formatDate } from '../../components/clinical.jsx'
 import { useClinic } from '../../context/ClinicContext.jsx'
 import useLoad from '../../hooks/useLoad.js'
 import { api } from '../../services/api.js'
+import { useStockAlerts } from './Stock.jsx'
 
 // True when an ISO time falls on today's local calendar day
 const isToday = (iso) => new Date(iso).toDateString() === new Date().toDateString()
@@ -35,6 +36,8 @@ export default function NurseWorkspace({ user, onNavigate }) {
       <div className="col grow">
         <h1>{greeting}, {user.fullName.split(' ')[0]}</h1>
         <p className="muted">{open.length} patients still to be seen today. {scans.data ? scans.data.length : 0} scanned documents need review.</p>
+
+        <StockCard onOpen={() => onNavigate('stock')} />
 
         <EndoscopyCard />
 
@@ -232,5 +235,34 @@ function VitalsModal({ appointment, onClose }) {
         </form>
       )}
     </Modal>
+  )
+}
+
+// Stock items that need attention (finished, expired, low, expiring)
+function StockCard({ onOpen }) {
+  const stock = useLoad(() => api.get('/stock/alerts'), [])
+  useStockAlerts(stock.data && stock.data.items)
+  if (!stock.data || stock.error) return null
+  const { counts, items, total } = stock.data
+  if (!total) {
+    return <div className="state row center" style={{ gap: 8 }}><Package size={16} /> Stock: everything is above its minimum and in date.</div>
+  }
+  const parts = [
+    counts.out && `${counts.out} finished`, counts.expired && `${counts.expired} expired`,
+    counts.low && `${counts.low} low`, counts.expiring && `${counts.expiring} expiring soon`,
+  ].filter(Boolean)
+  return (
+    <Card tone={counts.out || counts.expired ? 'red' : 'amber'}>
+      <div className="row between center wrap" style={{ gap: 10 }}>
+        <div className="row center" style={{ gap: 10 }}>
+          <Package size={20} />
+          <div>
+            <b>Stock needs attention</b>
+            <div className="small">{parts.join(' · ')}: {items.slice(0, 3).map((i) => i.name).join(', ')}{items.length > 3 ? '…' : ''}</div>
+          </div>
+        </div>
+        <button className="btn small" onClick={onOpen}>Open stock <ArrowRight size={13} /></button>
+      </div>
+    </Card>
   )
 }

@@ -1,9 +1,10 @@
 // =========================================================
 // DrugSearch.jsx
 // Search box for medicines. Results come from GET /api/drugs/search:
-// the clinic catalog, medicines used before, and openFDA. A typed name
+// medicines THIS patient had before (only when there are any), the
+// clinic catalog, and openFDA. A typed name
 // that is not in any list can still be used ("Use …").
-//   <DrugSearch onPick={(drug) => ...} allergies={[{ substance }]} />   drug = { name, generic, route, doses, source }
+//   <DrugSearch patientId={id} onPick={(drug) => ...} allergies={[{ substance }]} />   drug = { name, generic, route, doses, source }
 // Suggestions that match a patient allergy get a red "Allergy" tag and move to the end.
 // =========================================================
 import { useEffect, useState } from 'react'
@@ -30,9 +31,9 @@ export function allergyMatch(drug, allergies = []) {
 }
 
 const SOURCE_COLORS = {
-  'Egyptian brand': 'amber', 'Closest match': '', 'Clinic catalog': 'soft-blue', 'Used before': 'soft-green', openFDA: 'soft-amber', DrugBank: 'soft-amber' }
+  'Egyptian brand': 'amber', 'Closest match': '', 'Clinic catalog': 'soft-blue', 'Patient used before': 'soft-green', openFDA: 'soft-amber', DrugBank: 'soft-amber' }
 
-export function DrugSearch({ onPick, allergies = [], placeholder = '+ Add medicine: search catalog, used before, openFDA' }) {
+export function DrugSearch({ onPick, patientId = null, allergies = [], placeholder = '+ Add medicine: search catalog or openFDA, or type a name' }) {
   const [text, setText] = useState('')
   const [open, setOpen] = useState(false)
   const [results, setResults] = useState([])
@@ -40,7 +41,7 @@ export function DrugSearch({ onPick, allergies = [], placeholder = '+ Add medici
   const [loading, setLoading] = useState(false)
 
   // Two steps so the list is never empty or slow:
-  // 1. clinic catalog + used before (instant, no internet); if nothing
+  // 1. this patient's past medicines + clinic catalog (instant, no internet); if nothing
   //    matches, the closest catalog names are offered instead
   // 2. openFDA / DrugBank results are added when they arrive
   useEffect(() => {
@@ -48,7 +49,7 @@ export function DrugSearch({ onPick, allergies = [], placeholder = '+ Add medici
     let alive = true
     const q = text.trim()
     const timer = setTimeout(async () => {
-      const local = await api.get('/drugs/search', { q, external: 'false' }).catch(() => ({ results: [] }))
+      const local = await api.get('/drugs/search', { q, external: 'false', ...(patientId ? { patientId } : {}) }).catch(() => ({ results: [] }))
       if (!alive) return
       let first = local.results
       if (!first.length && q) {
@@ -58,7 +59,7 @@ export function DrugSearch({ onPick, allergies = [], placeholder = '+ Add medici
       setResults(first)
       if (q.length < 3) { setLoading(false); return }
       setLoading(true)
-      api.get('/drugs/search', { q })
+      api.get('/drugs/search', { q, ...(patientId ? { patientId } : {}) })
         .then((data) => {
           if (!alive) return
           const remote = data.results.filter((d) => d.source === 'openFDA' || d.source === 'DrugBank')
@@ -70,7 +71,7 @@ export function DrugSearch({ onPick, allergies = [], placeholder = '+ Add medici
         .finally(() => alive && setLoading(false))
     }, 120)
     return () => { alive = false; clearTimeout(timer) }
-  }, [text, open])
+  }, [text, open, patientId])
 
   function pick(drug) {
     onPick(drug)

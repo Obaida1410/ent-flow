@@ -19,9 +19,9 @@ export function Tag({ color = '', children }) {
 // A white box with rounded corners. "tone" picks a background color
 // (blue, sky, amber, green, red or inner). "style" lets a screen add
 // one-off CSS such as a fixed width.
-export function Card({ tone = '', style, children }) {
+export function Card({ tone = '', style, id, children }) {
   return (
-    <div className={'card ' + tone} style={style}>
+    <div id={id} className={'card ' + tone} style={style}>
       {children}
     </div>
   )
@@ -70,6 +70,7 @@ export function statusColor(status) {
     Active: 'soft-amber', Incomplete: 'soft-amber', Amber: 'amber', Soon: 'amber', Waiting: 'soft-amber',
     Red: 'red', Low: 'red', Urgent: 'red', 'Needs attention': 'red', 'Not started': 'red',
     'In visit': 'blue', 'Checked in': 'soft-blue',
+    Out: 'red', Expired: 'red', Expiring: 'amber', OK: 'green',
   }
   return colors[status] || ''
 }

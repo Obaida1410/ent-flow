@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react'
 import { Check, Download, Printer, Plus, Save } from 'lucide-react'
 import { Card, Tag } from '../../components/ui.jsx'
 import { Loading, ErrorBox, Empty, Modal, useToast } from '../../components/feedback.jsx'
-import { Combo, Field } from '../../components/fields.jsx'
+import { Combo, Field, SmartText } from '../../components/fields.jsx'
 import { formatDate } from '../../components/clinical.jsx'
 import PatientPicker from '../../components/PatientPicker.jsx'
 import { buildReferralBundle, downloadJson } from '../../components/schedule/fhirBundle.js'
@@ -127,15 +127,16 @@ function ReferralDetail({ referral, user, onSaved }) {
     }
   }
 
-  function exportBundle() {
-    const bundle = buildReferralBundle({ record, referral, letter })
-    downloadJson(bundle, `referral-${referral.id}-fhir.json`)
+  function exportBundle(full = false) {
+    const bundle = buildReferralBundle({ record, referral, letter, full })
+    downloadJson(bundle, `referral-${referral.id}-${full ? 'full-record' : 'letter'}-fhir.json`)
+    api.post(`/patients/${referral.patientId}/record-export`, { referralId: referral.id, scope: full ? 'full' : 'referral' }).catch(() => {})
   }
 
   if (error) return <div className="grow"><ErrorBox error={error} /></div>
   if (!record) return <div className="grow"><Loading /></div>
 
-  const exported = ['Patient', 'Encounter', 'Condition', 'AllergyIntolerance', 'MedicationStatement', 'Observation (audiogram)', 'DocumentReference (letter)']
+  const exported = ['Patient', 'Encounter', 'Condition', 'AllergyIntolerance', 'MedicationStatement', 'Observation (audiogram, labs)', 'DocumentReference (letter, history + intake)']
   return (
     <>
       <Card style={{ flex: 1, padding: 32, lineHeight: 1.6 }}>
@@ -146,7 +147,7 @@ function ReferralDetail({ referral, user, onSaved }) {
           </div>
           <hr style={{ border: 0, borderTop: '1px solid #e5ebf3', margin: '14px 0' }} />
           {editing
-            ? <textarea className="field" rows={18} value={letter} onChange={(e) => setLetter(e.target.value)} />
+            ? <SmartText multiline rows={18} label="Referral letter" value={letter} onChange={setLetter} />
             : <div style={{ whiteSpace: 'pre-wrap', fontSize: 13.5 }}>{letter || 'No letter text yet.'}</div>}
           {record.limited && <p className="small mt no-print">Clinical details are added by the doctor.</p>}
         </div>
@@ -162,7 +163,11 @@ function ReferralDetail({ referral, user, onSaved }) {
             {exported.map((name) => <div key={name} className="row center"><Check size={13} /> {name}</div>)}
           </div>
           <p className="small mt">Only the parts present in the record are included.</p>
-          <button className="btn white full mt" onClick={exportBundle}><Download size={13} /> Export bundle</button>
+          <button className="btn white full mt" onClick={() => exportBundle(false)}><Download size={13} /> Letter + latest visit</button>
+          <button className="btn white full mt" onClick={() => exportBundle(true)} title="All visits, lab results with units and dates, patient history and the latest intake">
+            <Download size={13} /> Full record
+          </button>
+          <p className="small mt">Full record adds every visit, lab results ({(record.labs || []).length}), patient history and the latest intake, so the other clinic does not repeat the intake.</p>
         </Card>
         {canEdit && (editing
           ? <button className="btn" onClick={() => save()}><Save size={13} /> Save letter</button>

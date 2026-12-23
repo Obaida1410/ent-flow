@@ -12,7 +12,7 @@ import { api } from '../../services/api.js'
 
 const TEXT = {
   en: {
-    title: 'Before your surgery', none: 'No operation is planned. If your doctor books one, the preparation checklist will appear here.',
+    title: 'Before surgery', none: 'No operation is planned. If your doctor books one, the preparation checklist will appear here.',
     date: 'Operation date', arrival: 'Arrive at', notSet: 'To be confirmed', done: (d, n) => `${d} of ${n} done`, notes: "Doctor's notes",
     emergency: 'Emergency: go to the nearest emergency department or call 123', saved: 'Saved',
     groups: { Fasting: 'Fasting', Medicines: 'Medicines', Tests: 'Tests', Health: 'Health', Paperwork: 'Paperwork', 'On the day': 'On the day', 'After surgery': 'After surgery', 'Warning signs': 'Warning signs' },

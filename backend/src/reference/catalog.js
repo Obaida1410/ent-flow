@@ -55,23 +55,29 @@ const DRUGS = [
   { name: 'Tranexamic acid 500 mg tablets', generic: 'tranexamic acid', class: 'antifibrinolytic', route: 'Oral', doses: ['1 tablet', '2 tablets'] },
 ]
 
-// Common ENT diagnoses with ICD-10 (WHO) codes, shown as "Name (code)"
+// Common ENT diagnoses with ICD-11 codes, shown as "Name (code)".
+// v2.7: moved from ICD-10 to ICD-11 (WHO ICD-11 for Mortality and
+// Morbidity Statistics, 2025-01 release). Every code was checked on
+// icd.who.int/browse/2025-01/mms on 2026-12-08. Side (left/right/both)
+// is written in the note; ICD-11 adds it with an extension code.
+const ICD_RELEASE = { system: 'ICD-11 MMS', release: '2025-01', checked: '2026-12-08' }
 const DIAGNOSES = [
-  ['Impacted cerumen', 'H61.2'], ['Acute otitis externa', 'H60.5'], ['Otomycosis', 'B36.9 / H62.2'], ['Acute suppurative otitis media', 'H66.0'],
-  ['Otitis media with effusion (nonsuppurative otitis media)', 'H65.9'], ['Chronic mucoid otitis media', 'H65.3'],
-  ['Chronic tubotympanic suppurative otitis media', 'H66.1'], ['Chronic atticoantral suppurative otitis media (cholesteatoma)', 'H66.2'],
-  ['Perforation of tympanic membrane', 'H72.9'], ['Eustachian tube dysfunction', 'H69.8'], ['Otosclerosis', 'H80.9'],
-  ['Sudden idiopathic hearing loss', 'H91.2'], ['Sensorineural hearing loss, bilateral', 'H90.3'], ['Conductive hearing loss, unilateral', 'H90.1'],
-  ['Presbycusis', 'H91.1'], ['Noise-induced hearing loss', 'H83.3'], ['Tinnitus', 'H93.1'],
-  ['Benign paroxysmal positional vertigo', 'H81.1'], ["Ménière's disease", 'H81.0'], ['Vestibular neuronitis', 'H81.2'],
-  ['Allergic rhinitis', 'J30.4'], ['Chronic rhinitis', 'J31.0'], ['Acute sinusitis', 'J01.9'], ['Chronic sinusitis', 'J32.9'],
-  ['Nasal polyp', 'J33.9'], ['Deviated nasal septum', 'J34.2'], ['Hypertrophy of nasal turbinates', 'J34.3'], ['Epistaxis', 'R04.0'],
-  ['Acute nasopharyngitis (common cold)', 'J00'], ['Hypertrophy of adenoids', 'J35.2'], ['Hypertrophy of tonsils with adenoids', 'J35.3'],
-  ['Acute tonsillitis', 'J03.9'], ['Chronic tonsillitis', 'J35.0'], ['Hypertrophy of tonsils', 'J35.1'], ['Peritonsillar abscess', 'J36'],
-  ['Acute pharyngitis', 'J02.9'], ['Chronic pharyngitis', 'J31.2'], ['Acute laryngitis', 'J04.0'], ['Chronic laryngitis', 'J37.0'],
-  ['Nodules of vocal cords', 'J38.2'], ['Polyp of vocal cord', 'J38.1'], ['Paralysis of vocal cords', 'J38.0'], ['Dysphonia', 'R49.0'],
-  ['Gastro-oesophageal reflux disease', 'K21.9'], ['Obstructive sleep apnoea', 'G47.3'], ['Nontoxic single thyroid nodule', 'E04.1'],
-  ['Sialoadenitis', 'K11.2'], ['Foreign body in ear', 'T16'], ['Foreign body in nose', 'T17.1'], ['Bell palsy', 'G51.0'],
+  ['Impacted cerumen', 'AA42'], ['Acute otitis externa', 'AA3Z'], ['Otomycosis', 'AA03'], ['Acute suppurative otitis media', 'AA90'],
+  ['Otitis media with effusion (nonsuppurative otitis media)', 'AA8Z'], ['Chronic mucoid otitis media', 'AA82'],
+  ['Chronic tubotympanic suppurative otitis media', 'AA91.0'], ['Chronic atticoantral suppurative otitis media', 'AA91.1'],
+  ['Cholesteatoma of middle ear', 'AB12'],
+  ['Perforation of tympanic membrane', 'AB13'], ['Eustachian tube dysfunction', 'AB10'], ['Otosclerosis', 'AB33'],
+  ['Sudden idiopathic hearing loss', 'AB55'], ['Acquired sensorineural hearing loss', 'AB51.1'], ['Acquired conductive hearing loss', 'AB51.0'],
+  ['Presbycusis', 'AB54'], ['Noise-induced hearing loss', 'AB37'], ['Tinnitus', 'MC41'],
+  ['Benign paroxysmal positional vertigo', 'AB31.2'], ["Ménière's disease", 'AB31.0'], ['Vestibular neuronitis', 'AB30.0'],
+  ['Allergic rhinitis', 'CA08.0'], ['Chronic rhinitis', 'CA09.0'], ['Acute sinusitis', 'CA01'], ['Chronic rhinosinusitis', 'CA0A'],
+  ['Nasal polyp', 'CA0J'], ['Deviated nasal septum', 'CA0D'], ['Hypertrophy of nasal turbinates', 'CA0E'], ['Epistaxis', 'MD20'],
+  ['Acute nasopharyngitis (common cold)', 'CA00'], ['Hypertrophy of adenoids', 'CA0F.1'], ['Hypertrophy of tonsils with adenoids', 'CA0F.3'],
+  ['Acute tonsillitis', 'CA03'], ['Chronic tonsillitis', 'CA0F.Y'], ['Hypertrophy of tonsils', 'CA0F.0'], ['Peritonsillar abscess', 'CA0K.1'],
+  ['Acute pharyngitis', 'CA02'], ['Chronic pharyngitis', 'CA09.2'], ['Acute laryngitis', 'CA05.0'], ['Chronic laryngitis', 'CA0G'],
+  ['Nodules of vocal cords', 'CA0H.2'], ['Polyp of vocal cord', 'CA0H.1'], ['Paralysis of vocal cords', 'CA0H.0'], ['Dysphonia', 'MA82.1'],
+  ['Gastro-oesophageal reflux disease', 'DA22'], ['Obstructive sleep apnoea', '7A41'], ['Nontoxic single thyroid nodule', '5A01.1'],
+  ['Sialoadenitis', 'DA04.2'], ['Foreign body in ear', 'ND71'], ['Foreign body in nostril', 'ND72.1'], ['Bell palsy', '8B88.0'],
 ].map(([name, code]) => ({ name, code, label: `${name} (${code})` }))
 
 // Penicillin allergy: other penicillins are contraindicated, cephalosporins need caution.
@@ -129,4 +135,4 @@ const EGYPT_BRANDS = [
   ['Gaviscon', 'Sodium alginate oral suspension'],
 ].map(([brand, catalog]) => ({ brand, catalog }))
 
-module.exports = { DRUGS, DIAGNOSES, ALLERGY_CLASS_RULES, findDrug, EGYPT_BRANDS }
+module.exports = { DRUGS, DIAGNOSES, ICD_RELEASE, ALLERGY_CLASS_RULES, findDrug, EGYPT_BRANDS }

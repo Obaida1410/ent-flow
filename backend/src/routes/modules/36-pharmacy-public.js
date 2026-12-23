@@ -23,4 +23,18 @@ router.get('/rx/:token/fhir', (req, res) => {
 })
 router.post('/rx/:token/dispense', (req, res) => res.json(pharmacyService.dispense(req, req.params.token, req.body)))
 
+// v2.7: a pharmacy's photo of a medicine box (not patient data)
+router.get('/drug-photo/:key', (req, res) => {
+  const p = require('../../services/pharmacyOrderService').photo(req.params.key)
+  res.set('Content-Type', p.mime)
+  res.set('Cache-Control', 'public, max-age=300')
+  res.set('X-Content-Type-Options', 'nosniff')
+  res.send(p.buffer)
+})
+// v2.7: queue status from the QR code (numbers and doctor only, no names)
+router.get('/queue/:code', (req, res) => {
+  res.set('Cache-Control', 'no-store')
+  res.json(require('../../services/queueService').publicStatus(req.params.code))
+})
+
 module.exports = { router, mount: '/public', public: true }

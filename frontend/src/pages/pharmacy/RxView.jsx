@@ -8,7 +8,8 @@
 //     pharmacy name comes from the account).
 // =========================================================
 import { useState } from 'react'
-import { CheckCircle2, AlertTriangle, Pill, Download } from 'lucide-react'
+import { CheckCircle2, AlertTriangle, Download } from 'lucide-react'
+import { DrugLine } from '../../components/DrugImage.jsx'
 
 export default function RxView({ rx, onDispense, signedIn = false, onFhir }) {
   const [pharmacy, setPharmacy] = useState('')
@@ -45,16 +46,7 @@ export default function RxView({ rx, onDispense, signedIn = false, onFhir }) {
       </div>
 
       <div className="col" style={{ gap: 8 }}>
-        {rx.items.map((item, i) => (
-          <div key={i} className="list-item" style={{ alignItems: 'flex-start' }}>
-            <Pill size={18} color="#2f74d6" />
-            <div className="grow">
-              <b>{item.drug}</b>
-              <div className="small">{[item.dose, item.route, item.frequency, item.duration && `for ${item.duration}`].filter(Boolean).join(' · ')}</div>
-              {item.instructions && <div className="small">{item.instructions}</div>}
-            </div>
-          </div>
-        ))}
+        {rx.items.map((item, i) => <DrugLine key={i} item={item} />)}
       </div>
       {rx.advice.length > 0 && <div className="small"><b>Advice:</b> {rx.advice.join(' · ')}</div>}
 

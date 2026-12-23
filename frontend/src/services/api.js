@@ -55,8 +55,11 @@ export function refreshSession() {
   return refreshing
 }
 
+// v2.7: one id per browser tab, so live updates can skip this tab's own changes
+export const clientId = (globalThis.crypto && globalThis.crypto.randomUUID ? globalThis.crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36))
+
 async function request(method, path, { body, form, raw = false, retry = true } = {}) {
-  const headers = {}
+  const headers = { 'X-Client-Id': clientId }
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`
   let payload
   if (form) payload = form

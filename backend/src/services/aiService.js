@@ -1,13 +1,17 @@
 // =========================================================
 // aiService.js
-// The only file that talks to the AI model: Gemma 4 through the
-// Gemini API (POST {base}/models/{model}:generateContent).
+// The only file that talks to the AI model, through the Gemini API
+// (POST {base}/models/{model}:generateContent).
 // Other services call complete() / completeJson().
 //
-// - Main model config.ai.model (gemma-4-31b-it); when it is busy
-//   (HTTP 429 / 500 / 503) the request is retried, then sent to
-//   config.ai.fallbackModel (gemma-4-26b-a4b-it).
-// - Gemma 4 may return "thought" parts; only the answer parts are used.
+// Speed (measured Nov 2026):
+// - Main model config.ai.model (gemini-3.5-flash-lite, ~1-2 s); when it
+//   is busy (HTTP 429 / 500 / 503) it is retried once, then the request
+//   goes to config.ai.fallbackModel (gemma-4-26b-a4b-it, ~5 s).
+// - "Thinking" is set to the lowest level the model accepts. With
+//   thinking on, Gemma 4 spent the whole token budget thinking and
+//   returned an EMPTY answer (that was why summaries failed).
+// - Only the answer parts are used, never "thought" parts.
 // - When no key is configured, isEnabled() is false and callers use
 //   their non-AI template path, clearly labelled as such in the UI.
 // - Patient names, phone numbers and identity numbers are never sent.
@@ -17,7 +21,10 @@ const { unavailable } = require('../utils/errors')
 
 const RETRY_STATUSES = [429, 500, 502, 503, 504]
 // Waits between attempts when the model is busy (milliseconds)
-const BACKOFF_MS = [2000, 5000, 10000, 15000]
+const BACKOFF_MS = [700, 2000]
+// Thinking levels tried in order; the first one a model accepts is remembered
+const THINKING = [{ thinkingLevel: 'minimal' }, { thinkingLevel: 'low' }, null]
+const thinkingChoice = new Map() // model -> index in THINKING
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 function isEnabled() {
@@ -49,21 +56,31 @@ function toGeminiSchema(schema) {
 }
 
 // One HTTP call to one model. Returns the answer text or throws (error.status is the HTTP status).
-async function callModel(model, body, timeoutMs = config.ai.timeoutMs) {
+async function callModel(model, baseBody, timeoutMs = config.ai.timeoutMs) {
   let response
-  try {
-    response = await fetch(`${config.ai.baseUrl}/models/${model}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.ai.apiKey },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs),
-    })
-  } catch (error) {
-    const failure = new Error(`AI service could not be reached (${error.name})`)
-    failure.status = 0
-    throw failure
+  let data
+  // Lowest thinking level the model accepts (a 400 "thinking ... not supported" moves to the next one)
+  for (let level = thinkingChoice.get(model) || 0; ; level++) {
+    const thinkingConfig = THINKING[level]
+    const body = { ...baseBody, generationConfig: { ...baseBody.generationConfig, ...(thinkingConfig ? { thinkingConfig } : {}) } }
+    try {
+      response = await fetch(`${config.ai.baseUrl}/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.ai.apiKey },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(timeoutMs),
+      })
+    } catch (error) {
+      const failure = new Error(`AI service could not be reached (${error.name})`)
+      failure.status = 0
+      throw failure
+    }
+    data = await response.json().catch(() => ({}))
+    const message = (data.error && data.error.message) || ''
+    if (response.status === 400 && /thinking/i.test(message) && level < THINKING.length - 1) continue
+    thinkingChoice.set(model, level)
+    break
   }
-  const data = await response.json().catch(() => ({}))
   if (!response.ok) {
     const failure = new Error((data.error && data.error.message) || `AI request failed (${response.status})`)
     failure.status = response.status
@@ -78,7 +95,12 @@ async function callModel(model, body, timeoutMs = config.ai.timeoutMs) {
     throw unavailable('The AI declined this request. Please continue manually.')
   }
   const text = ((candidate.content && candidate.content.parts) || []).filter((p) => !p.thought && p.text).map((p) => p.text).join('').trim()
-  if (!text) throw unavailable('The AI returned an empty answer. Please try again.')
+  if (!text) {
+    // Treated like "busy" so the next model is tried
+    const failure = new Error('The AI returned an empty answer. Please try again.')
+    failure.status = 503
+    throw failure
+  }
   return text
 }
 
@@ -93,6 +115,7 @@ async function callModel(model, body, timeoutMs = config.ai.timeoutMs) {
 async function complete({ system, content, maxTokens = config.ai.maxTokens, json = null, models: only = null, timeoutMs, retries = config.ai.retries }) {
   if (!isEnabled()) throw unavailable('AI is not configured (set GEMINI_API_KEY)')
   const generationConfig = { maxOutputTokens: maxTokens, temperature: 0.2 }
+  // (thinkingConfig is added per model in callModel)
   if (json) {
     generationConfig.responseMimeType = 'application/json'
     generationConfig.responseSchema = toGeminiSchema(json)
@@ -117,7 +140,7 @@ async function complete({ system, content, maxTokens = config.ai.maxTokens, json
     }
   }
   if (lastError && lastError.status !== undefined && RETRY_STATUSES.includes(lastError.status)) {
-    throw unavailable('The AI model is busy right now (Gemma 4 high demand). Please try again in a minute.')
+    throw unavailable('The AI models are busy right now. Please try again in a minute.')
   }
   throw unavailable(lastError ? lastError.message : 'AI request failed')
 }
@@ -135,11 +158,11 @@ function parseJson(text) {
 }
 
 // Same as complete(), but asks for JSON matching a schema and parses it
-async function completeJson({ system, content, schema, maxTokens }) {
-  const result = await complete({ system, content, maxTokens, json: schema })
+async function completeJson({ system, content, schema, maxTokens, timeoutMs, retries, models }) {
+  const result = await complete({ system, content, maxTokens, json: schema, timeoutMs, retries, models })
   return { data: parseJson(result.text), model: result.model }
 }
 
-const status = () => ({ enabled: isEnabled(), provider: 'Google Gemma 4 (Gemini API)', model: config.ai.model, fallbackModel: config.ai.fallbackModel })
+const status = () => ({ enabled: isEnabled(), provider: 'Google Gemini API', model: config.ai.model, fallbackModel: config.ai.fallbackModel })
 
 module.exports = { isEnabled, complete, completeJson, status, parseJson, toGeminiSchema }

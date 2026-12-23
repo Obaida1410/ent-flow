@@ -5,6 +5,7 @@
 // it. Approved summaries become visible to the patient.
 // From here the visit can also be completed.
 // =========================================================
+import { SmartText } from '../fields.jsx'
 import { useEffect, useState } from 'react'
 import { Sparkles, Check, Pill, CheckCircle2 } from 'lucide-react'
 import { Card, Tag } from '../ui.jsx'
@@ -48,7 +49,7 @@ export default function VisitSummary({ visit, summaries, prescriptions, onChange
         </div>
         {!latest && <p className="muted mt">Generate a summary of this visit from the sheet, the note, the findings, the treatment plan and the prescriptions. It stays a draft until you approve it.</p>}
         {latest && latest.status === 'Draft'
-          ? <textarea className="field mt" rows={16} value={text} onChange={(e) => setText(e.target.value)} />
+          ? <div className="mt"><SmartText multiline rows={16} label="Visit summary" value={text} onChange={setText} /></div>
           : latest && <div className="mt"><SummaryText text={latest.content} /><p className="small mt">Approved {formatDateTime(latest.approvedAt)}</p></div>}
         <div className="row mt" style={{ justifyContent: 'flex-end' }}>
           <button className="btn outline" disabled={busy} onClick={generate}><Sparkles size={14} /> {latest ? 'Generate again' : 'Generate summary'}</button>

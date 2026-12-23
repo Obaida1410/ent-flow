@@ -8,12 +8,14 @@
 // block saving. The printable view has no signature line.
 // =========================================================
 import { useEffect, useState } from 'react'
-import { Pill, X, Check, AlertTriangle, ArrowUp, ArrowDown, Printer, FileText } from 'lucide-react'
+import { Pill, X, Check, AlertTriangle, ArrowUp, ArrowDown, Printer, FileText, Store } from 'lucide-react'
 import { Card, Tag, Segmented } from '../../components/ui.jsx'
 import { Combo, MultiCombo } from '../../components/fields.jsx'
-import { Loading, ErrorBox, useToast } from '../../components/feedback.jsx'
+import { Loading, ErrorBox, Modal, useToast } from '../../components/feedback.jsx'
 import { NeedPatient, AllergyTags, formatDate } from '../../components/clinical.jsx'
 import RxQr, { FhirButton } from '../../components/RxQr.jsx'
+import DrugImage from '../../components/DrugImage.jsx'
+import PharmacyOrderCard, { OrderStatusTag } from '../../components/PharmacyOrderCard.jsx'
 import { DrugSearch } from '../../components/consultation/DrugSearch.jsx'
 import { useClinic } from '../../context/ClinicContext.jsx'
 import { api } from '../../services/api.js'
@@ -43,6 +45,7 @@ function PrescriptionEditor({ record, visitId, onSaved }) {
   const [check, setCheck] = useState(null)
   const [saving, setSaving] = useState(false)
   const [printing, setPrinting] = useState(null)   // the prescription shown in the printable view
+  const [pharmacyFor, setPharmacyFor] = useState(null) // v2.7: send to / follow the pharmacy
   const [meds, setMeds] = useState(medications)
 
   useEffect(() => { setMeds(medications) }, [medications])
@@ -140,9 +143,9 @@ function PrescriptionEditor({ record, visitId, onSaved }) {
         {/* Middle: the prescription lines */}
         <div className="col grow">
           <h1>Prescription</h1>
-          <p className="muted">Search the catalog, medicines used before and openFDA, or type any medicine.</p>
+          <p className="muted">Search the catalog and openFDA, or type any medicine. Medicines this patient had before are marked.</p>
 
-          <DrugSearch onPick={addLine} allergies={allergies} />
+          <DrugSearch patientId={patient.id} onPick={addLine} allergies={allergies} />
 
           {lines.length === 0 && <div className="card inner muted">No medicines added yet.</div>}
           {lines.map((line, index) => (
@@ -189,17 +192,24 @@ function PrescriptionEditor({ record, visitId, onSaved }) {
         {prescriptions.length === 0 && <p className="small mt">None yet.</p>}
         <div className="col mt" style={{ gap: 6 }}>
           {prescriptions.map((rx) => (
-            <button key={rx.id} className="list-item" onClick={() => setPrinting(rx)}>
-              <FileText size={16} color="#2f74d6" />
-              <div className="grow">
+            <div key={rx.id} className="rx-row">
+              <div className="pharm-thumbs">{rx.items.slice(0, 4).map((i) => <DrugImage key={i.id} info={i.info} size={34} />)}</div>
+              <div className="grow" style={{ minWidth: 0 }}>
                 <b style={{ fontSize: 13 }}>{rx.items.map((i) => i.drug).join(', ')}</b>
-                <div className="small">{formatDate(rx.issuedAt)} · {rx.doctorName || ''} · {rx.id}</div>
+                <div className="small">{formatDate(rx.issuedAt)} · {rx.doctorName || ''} · {rx.id}{rx.pharmacyOrder ? ` · ${rx.pharmacyOrder.pharmacy}` : rx.dispensedPharmacy ? ` · dispensed by ${rx.dispensedPharmacy}` : ''}</div>
               </div>
-              <Printer size={15} />
-            </button>
+              {rx.pharmacyOrder ? <OrderStatusTag order={rx.pharmacyOrder} /> : rx.dispensedAt ? <span className="tag">Dispensed</span> : null}
+              <button className="btn small outline" onClick={() => setPharmacyFor(rx)}><Store size={13} /> Pharmacy</button>
+              <button className="btn small outline" title="Print" onClick={() => setPrinting(rx)}><Printer size={14} /></button>
+            </div>
           ))}
         </div>
       </Card>
+      {pharmacyFor && (
+        <Modal title={`Pharmacy · ${pharmacyFor.id}`} onClose={() => setPharmacyFor(null)} width={560}>
+          <PharmacyOrderCard prescription={pharmacyFor} onChanged={onSaved} />
+        </Modal>
+      )}
     </div>
   )
 }

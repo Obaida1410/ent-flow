@@ -103,15 +103,25 @@ function check(patientId, items, weightKg = null) {
   return result
 }
 
+const drugInfo = require('../reference/drugInfo')
+let photoCache = { at: 0, keys: new Set() }
+function photoKeys() {
+  if (Date.now() - photoCache.at > 5000) photoCache = { at: Date.now(), keys: new Set(database.all('SELECT drug_key FROM drug_photos').map((r) => r.drug_key)) }
+  return photoCache.keys
+}
+
 function toApi(row) {
   if (!row) return null
   const items = database.all('SELECT * FROM prescription_items WHERE prescription_id = ? ORDER BY position', row.id)
-    .map((i) => ({ id: i.id, drug: i.drug, dose: i.dose, route: i.route, frequency: i.frequency, duration: i.duration, instructions: i.instructions }))
+    .map((i) => ({ id: i.id, drug: i.drug, dose: i.dose, route: i.route, frequency: i.frequency, duration: i.duration, instructions: i.instructions, info: drugInfo.info(i.drug, { route: i.route, photoKeys: photoKeys() }) }))
+  // v2.7: where the pharmacy order is now
+  const order = database.one('SELECT o.id, o.status, o.fulfilment, o.total_egp, o.updated_at, COALESCE(u.title, u.full_name) AS pharmacy FROM pharmacy_orders o LEFT JOIN users u ON u.id = o.pharmacy_user_id WHERE o.prescription_id = ? ORDER BY o.created_at DESC LIMIT 1', row.id)
   return {
     id: row.id, patientId: row.patient_id, visitId: row.visit_id, doctorId: row.doctor_id, doctorName: row.doctor_name, patientName: row.patient_name,
     issuedAt: row.issued_at, weightKg: row.weight_kg, advice: database.parseJson(row.advice, []), status: row.status, items,
     verifyToken: row.verify_token, sentTo: row.sent_name || null, sentAt: row.sent_at || null,
     dispensedAt: row.dispensed_at || null, dispensedBy: row.dispensed_by || null, dispensedPharmacy: row.dispensed_pharmacy || null,
+    pharmacyOrder: order ? { id: order.id, status: order.status, fulfilment: order.fulfilment, total: order.total_egp, pharmacy: order.pharmacy, updatedAt: order.updated_at } : null,
   }
 }
 
